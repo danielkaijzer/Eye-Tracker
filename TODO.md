@@ -26,6 +26,16 @@ Steps 3 and 4 can share one session at the rig.
 
 - [ ] Check the scene exposure hotkeys and `metadata.json` from a real session
 
+## Click-intent data (after `timestamping` merges)
+
+Plan and sync options: `docs/click_intent_timing.md`.
+
+- [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
+- [ ] Validate the click path with the flash sync test before collecting data
+- [ ] Later: hybrid mode (Jetson records, Mac front end over USB-C Ethernet):
+      clock sync via chrony/LSL or a GPIO pulse, `NSEvent.timestamp` for
+      clicks, measured clock offset in `metadata.json`
+
 ## Capture architecture
 
 - [ ] Stamp each frame on arrival in the grabber thread (feeds timestamping below).
