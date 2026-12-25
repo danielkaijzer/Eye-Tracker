@@ -10,6 +10,22 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-25 · **Decision:** calibrate with a bullseye, not the plain 40 px dot
+  (~23-27 scene px wide, so gaze near its edge mislabels a point by up to ~12 px).
+  LOO was 18.8 px avg (5 runs) vs 21.0 px (3 dot runs, all last, user tired):
+  inconclusive (p = 0.5), kept as the more exact aim point. → `config.py`
+- 2026-12-25 · Drift between back-to-back runs: using one calibration on the next
+  run's points gives ~26 px average error (11-55), ~15 px once the overall shift is
+  removed (best case: shift taken from the same points). Likely headset slip, maybe
+  head position too. → `TODO.md` (one-point recenter)
+- 2026-12-25 · Quick-calibration LOO swings a lot on the same rig and day
+  (13.9-26.7 px over 12 runs), so one run per setting can't show an improvement.
+- 2026-12-25 · Lens-corrected homography on 4 saved sessions: labels move 1.3-1.6
+  px on average (2.8 max) and LOO by -0.6 to +1.0 px. Fit to the marker corners is
+  mixed, so real frames don't yet confirm it's more accurate. → `TODO.md` (Accuracy)
+- 2026-12-25 · Calibration lag was Tk reloading its fonts on every redraw (~175
+  ms), not ArUco (~21 ms/frame). Keep a widget holding each font.
+  → `display/tk_overlay.py`
 - 2026-09-24 · Scene cam horizontal FOV is ~54° (fx 1894.7 px at 1920 wide), so
   multi-pose calibration is capped by when a corner marker leaves the frame, not
   by the lens. → `TODO_multipose_coverage.md`
@@ -21,7 +37,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - 2026-09-24 · Scene-cam lens distortion reaches ~12 px at the frame edges (0 at
   center). In a synthetic screen seen through the real lens model, the old
   raw-pixel homography misses calibration targets by 1.7 px mean / 2.8 px max; the
-  distortion-aware solve is exact. *Unverified on the rig.*
+  distortion-aware solve is exact. (Rig comparison: see 2026-12-25.)
   → `tests/test_aruco_homography_undistort.py`
 - 2026-06-29 · A half-finished hat-matrix LOO refactor once returned all-zero LOO
   errors, silently breaking recapture targeting and accuracy reports.
@@ -37,6 +53,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · The scene cam's rolling shutter takes ~25 ms top to bottom, and the
+  eye - scene timestamp offset depends on eye exposure (~0 ms at 1 ms, 4.4 ms at
+  8 ms). Correct for both when pairing by light. → `docs/timestamping.md`
+- 2026-12-25 · The one-shot eye exposure isn't constant: 0.9-1.0 ms in three
+  sessions, 3.7 ms in a fourth at the same image brightness. Cause unknown
+  (headset fit, LED aim or ambient IR). It's recorded per session.
 - 2026-09-24 · The app center-crops eye frames to 4:3 and resizes them to 640x480
   before pupil detection, so pupil coordinates and saved eye images are 640x480 in
   any mode. But the eye cam's native mode isn't requested (driver default), and
@@ -46,7 +68,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   (off-axis): dark pupil, single glint, no retroreflection. → `3d-files/MEASUREMENTS.md`
 - 2026-09-23 · OV9281 manual exposure works over UVC on Linux (0.5–9.9 ms
   verified). In auto mode it doesn't report the exposure it picked.
-  → `docs/timestamping.md` (on branch `timestamping`)
+  → `docs/timestamping.md`
 - 2026-07-15 · OV9281 caps at 120 fps in every mode (MJPG 320x240 to 1280x800 at
   100/120 fps; YUYV only 10 fps; no 30 fps mode). Faster needs other hardware.
 - 2026-07-15 · Trap (macOS): `ffmpeg -f avfoundation` "negotiates" 120 fps but
@@ -76,13 +98,13 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   first; later also support a hybrid where the Jetson records the cameras and a
   Mac is the front end over a cable, with the clock offset logged per session.
   → `docs/click_intent_timing.md`
-- 2026-09-23 · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to
-  run, ~±2 ms systematic. Rerun if exposure or cameras change.
-  → `docs/timestamping.md` (on branch `timestamping`)
+- **Superseded 2026-12-25** (offset depends on eye exposure and scene row; see
+  Cameras) · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to run,
+  ~±2 ms systematic.
+  → `docs/timestamping.md`
 - 2026-09-23 · The 5.15 kernel's UVC hardware timestamps are broken for the eye cam
   (its bridge reports a free-running counter; stamps drifted ~2600 ppm and jumped
   >100 ms), so PTS/SCR are converted in userspace. → `docs/timestamping.md`
-  (on branch `timestamping`)
 - 2026-09 · Without a grabber thread, V4L2 hands back the oldest queued frame: eye
   frames were 130–275 ms stale on the Jetson. → `cameras/opencv_source.py`
 - 2026-09-24 · **Decision:** no streaming the rig's video to another machine for

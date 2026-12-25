@@ -18,6 +18,9 @@ from scripts.eyetracker.config import (
     ARUCO_WHITE_MIN,
     ARUCO_WHITE_STEP,
     CALIB_SAMPLES,
+    CALIB_TARGET_CENTER_RADIUS_PX,
+    CALIB_TARGET_CROSS_PX,
+    CALIB_TARGET_RADIUS_PX,
 )
 from scripts.eyetracker.display.base import CalibrationOverlay
 from scripts.eyetracker.scene.aruco_dict import generate_marker_png
@@ -145,9 +148,7 @@ class TkCalibrationOverlay(CalibrationOverlay):
                 canvas.create_line(x - r, y + r, x + r, y - r,
                                    fill="#808080", width=3)
             elif i == active_idx:
-                r = 20
-                canvas.create_oval(x - r, y - r, x + r, y + r,
-                                   fill="red", outline="")
+                self._draw_target(x, y)
                 self._draw_active_indicators(x, y, routine)
             elif i < active_idx:
                 r = 8
@@ -249,6 +250,17 @@ class TkCalibrationOverlay(CalibrationOverlay):
         header = f"P6 {w} {h} 255 ".encode()
         return tk.PhotoImage(master=self._root, data=header + rgb.tobytes(),
                              format="PPM")
+
+    def _draw_target(self, x: int, y: int) -> None:
+        """The bullseye at the active point (config.CALIB_TARGET_*)."""
+        canvas = self._canvas
+        r = CALIB_TARGET_RADIUS_PX
+        canvas.create_oval(x - r, y - r, x + r, y + r, fill="red", outline="")
+        w = CALIB_TARGET_CROSS_PX
+        canvas.create_line(x - r, y, x + r, y, fill="black", width=w)
+        canvas.create_line(x, y - r, x, y + r, fill="black", width=w)
+        c = CALIB_TARGET_CENTER_RADIUS_PX
+        canvas.create_oval(x - c, y - c, x + c, y + c, fill="red", outline="")
 
     def _draw_active_indicators(self, x: int, y: int, routine) -> None:
         """Peripheral status around the active dot — quiet when healthy, loud

@@ -14,19 +14,15 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Test and merge `timestamping` (`git pull` on the Jetson first)
-2. Pin the eye cam mode (Capture architecture)
-3. On the rig: undistorted-homography check, then merge `use-intrinsics-for-homography`
-4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-5. Record the rig calibration in session `metadata.json`, then polish data collection
-
-Steps 3 and 4 can share one session at the rig.
+1. Pin the eye cam mode (Capture architecture)
+2. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+3. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
 - [ ] Check the scene exposure hotkeys and `metadata.json` from a real session
 
-## Click-intent data (after `timestamping` merges)
+## Click-intent data
 
 Plan and sync options: `docs/click_intent_timing.md`.
 
@@ -38,12 +34,8 @@ Plan and sync options: `docs/click_intent_timing.md`.
 
 ## Capture architecture
 
-- [ ] Stamp each frame on arrival in the grabber thread (feeds timestamping below).
-      Done on `timestamping`.
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
-- [x] Calibration lag: the overlay reloaded its fonts every frame (~175 ms,
-      now ~2 ms). Median time per captured sample 388 -> 141 ms.
 - [ ] Save calibration PNGs on a background thread. Writing the scene + eye
       images blocks the loop for ~95-115 ms per sample, most of what's left.
       Aborted/rejected points delete their images, so pending writes must
@@ -64,28 +56,9 @@ Plan and sync options: `docs/click_intent_timing.md`.
 
 ## Timestamping + sync
 
-- [x] Camera-clock frame timestamps for both cams: each frame's UVC PTS is
-      converted to host CLOCK_MONOTONIC in userspace through its SCR samples
-      (`cameras/uvc_clock.py`): ~0.001 ms period jitter, drift vs host within
-      +/-5 ppm. Logged per calibration sample (`eye_frame_ts` /
-      `scene_frame_ts`); source + clock fit in `metadata.json`. Check:
-      `probe_uvc_timestamps`. Needs `options uvcvideo nodrop=1 hwtimestamps=0`
-      in `/etc/modprobe.d/uvcvideo.conf` (set on the Jetson 2026-09-23).
-      Why not the kernel's conversion (hwtimestamps=1): the eye cam's bridge
-      reports a free-running SOF counter in SCR (~1003/s), which the 5.15
-      driver trusts, so its stamps drifted ~2600 ppm and jumped >100 ms.
-      Kernel 6.8+ has a quirk for this class of camera.
-- [x] Eye - scene timestamp offset (flash test, 10 runs, corrected for the
-      scene cam's rolling shutter): ~0 ms at 1 ms eye exposure (what the App
-      settles at), 4.4 ms at 8 ms; runs agree within 0.6 ms. Scene rows span
-      ~25 ms top to bottom, so correct for row too. Details:
-      `docs/timestamping.md`. Rerun if exposure settings or cameras change.
-- [x] Eye exposure locked per session: manual mode + one-shot software AE at
-      startup (`EYE_EXPOSURE`, `exposure_settle.py`), recorded in metadata. The
-      OV9281's own AE never reports its exposure, so it can't be logged.
-- [x] Exposure dependence of the eye offset: moves ~4.3 ms from 1 to 8 ms
-      exposure; the E/2 model predicts 3.5 ms. Measure in between if the App
-      ever settles there.
+- [ ] Flash test at 3-4 ms eye exposure. The App has settled anywhere from 0.9
+      to 3.7 ms, and the eye - scene offset is only measured at 1 and 8 ms
+      (`docs/timestamping.md`).
 - [ ] LED flash test seen by BOTH cams (GPIO, host-timestamped): checks whether
       averaging on and off edges is right (they disagree by 10-14 ms at 1 ms
       exposure) and pins down the scene readout time (21-27 ms)
@@ -114,10 +87,9 @@ Plan and sync options: `docs/click_intent_timing.md`.
 Remaining error is physical (depth parallax + headset slip), not the
 calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 
-- [ ] Undistorted homography (`use-intrinsics-for-homography`): on the rig, run
-      one calibration with and one without `scene_intrinsics.json` and compare
-      the `ArUco check` err near the frame edges, then merge. The loader doesn't
-      check the file's image size against the capture resolution yet.
+- [ ] Check the scene lens correction against a ChArUco board that fills the
+      scene image; the ArUco markers alone were inconclusive. Also make the
+      intrinsics loader check the file's image size against the capture size.
 - [ ] Per-sample ArUco data in the session dataset (store raw, derive later):
       - `aruco.csv` per session, keyed by `image_path`: one row per detected
         marker, `marker_id` + 4 corners x (x, y) in scene px. Separate file so
@@ -136,13 +108,11 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
       pick a scene-side size, paste them on the jig, then run
       `calibrate_eye_intrinsics.py` and `calibrate_extrinsics.py`
 - [ ] Sessions reference the rig calibration in `metadata.json`
-      (`rig_calibration_id`, `extrinsics`, eye intrinsics; all null today). Do it
-      after `timestamping` merges, since both change `persistence.py`
-- [ ] After `timestamping` merges: move `_eye_cam_settings` /
+      (`rig_calibration_id`, `extrinsics`, eye intrinsics; all null today)
+- [ ] Move `_eye_cam_settings` /
       `_scene_cam_settings` out of `__main__.py` into a shared module (the
       calibration scripts import them from `__main__` for now), and drop
       "(planned)" from the `rig_calibrations` heading in `docs/dataset_format.md`
-      (left alone here to avoid a merge conflict)
 - [ ] Multi-pose coverage at steep head angles: live marker count as pose
       guidance, then more border markers so any 4 well-spread ones work
       (`TODO_multipose_coverage.md`)
@@ -150,7 +120,9 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
       correct gaze for a given depth (needs a runtime depth source: assumed,
       scene depth, or vergence from a second eye cam)
 - [ ] Slip robustness: reintroduce the glint as a pupil-CR reference, or a
-      quick 1-point drift correction before each use
+      quick 1-point drift correction before each use. The latter looks worthwhile:
+      removing the overall shift between back-to-back runs cut error from ~26 to
+      ~15 px (best case, 2026-12-25).
 
 ## Housekeeping
 

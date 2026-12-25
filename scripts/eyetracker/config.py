@@ -129,6 +129,14 @@ GAZE_D_CUTOFF = 1.0
 
 
 # ---- Calibration -------------------------------------------------------------
+# Active calibration target: a red disc (easy to find) with a black cross and a
+# small center dot to aim at (after Thaler et al. 2013). The label assumes the
+# user looks at the exact center; the plain 40 px dot used before 2026-12-25 was
+# ~25 scene px wide, so gaze near its edge was mislabeled by up to ~12 px.
+CALIB_TARGET_RADIUS_PX = 20
+CALIB_TARGET_CROSS_PX = 10           # cross line width
+CALIB_TARGET_CENTER_RADIUS_PX = 4    # center dot
+
 CALIB_SAMPLES = 15
 CALIB_INLIERS = 10
 CALIB_STD_THRESH = 12.0

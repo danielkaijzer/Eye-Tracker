@@ -54,12 +54,18 @@ extrinsics jig and richer per-frame capture).
                 "exposure_ms": 6.3, "timestamp_source": "uvc_pts", "timestamp_clock": "..." },
   "aruco":    { "dict_name": "...", "dict_id": n, "marker_px": n, "quiet_zone_px": n,
                 "ids": [...], "screen_centers": [[x, y], ...] },
+  "calibration_target": { "style": "bullseye", "diameter_px": 40, "cross_px": 10,
+                          "center_diameter_px": 8 },
   "superseded_fixation_ids": [],
   "rig_calibration_id": null,
   "intrinsics": { "eye": null, "scene": { "K": [[...]], "dist": [...], "reproj_rms": n } },
   "extrinsics": null,
   "fit": { "degree": 2, "n_points": n, "loo_avg_px": n, "loo_max_px": n } }
 ```
+
+`calibration_target` is the on-screen target the user looked at, sizes in screen px.
+Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a plain
+40 px dot.
 
 ### `labels.csv` — per-sample ground truth
 Columns (see `LABELS_CSV_HEADER` in `calibration/persistence.py`):
