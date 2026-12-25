@@ -25,8 +25,15 @@ Eye cam: Arducam OV9281 (`0x0c45:0x6366`). Scene cam: `0x0bda:0xd565`.
 - [ ] Stamp each frame on arrival in the grabber thread (feeds timestamping below)
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
-- [ ] ArUco on full 1080p is ~45 ms/frame, so the loop drops to ~14 Hz during
-      calibration. Try detecting on a downscaled frame and rescaling corners.
+- [x] Calibration lag: the overlay reloaded its fonts every frame (~175 ms,
+      now ~2 ms). Median time per captured sample 388 -> 141 ms.
+- [ ] Save calibration PNGs on a background thread. Writing the scene + eye
+      images blocks the loop for ~95-115 ms per sample, most of what's left.
+      Aborted/rejected points delete their images, so pending writes must
+      finish or be cancelled first. Lower PNG compression didn't help.
+- [ ] ArUco on full 1080p is ~21 ms/frame (timed offline on saved session
+      frames, 2026-12-25; earlier estimate was ~45 ms). Lower priority than the
+      PNG saving. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
 - [ ] Eye cam at 120 fps (640x480 MJPG). Measured 121 fps alongside 1080p scene

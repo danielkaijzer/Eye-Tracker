@@ -173,9 +173,9 @@ class App:
                     # One ArUco detection per frame, cached — the routine's
                     # tick() reuses it via cached_homography(). Only needed
                     # while calibrating (routine, overlay HUD, preview are the
-                    # sole consumers); on full-res 1080p it's the single most
-                    # expensive step (~45 ms/frame on the Jetson), so outside
-                    # calibration just clear the cache.
+                    # sole consumers); on full-res 1080p it costs ~21 ms/frame
+                    # on the Jetson, so outside calibration just clear the
+                    # cache.
                     self.target_mapper.process_frame(
                         self.last_scene_frame if self.routine.is_active else None)
 
