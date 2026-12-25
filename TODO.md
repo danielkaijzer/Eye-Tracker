@@ -55,15 +55,20 @@ Eye cam: Arducam OV9281 (`0x0c45:0x6366`). Scene cam: `0x0bda:0xd565`.
       reports a free-running SOF counter in SCR (~1003/s), which the 5.15
       driver trusts, so its stamps drifted ~2600 ppm and jumped >100 ms.
       Kernel 6.8+ has a quirk for this class of camera.
-- [x] Eye - scene timestamp offset (flash test, 5 runs): 4.8 ms, +/-0.3 ms
-      run to run, ~+/-2 ms systematic (edge-dependent). Pair frames by light
-      with `eye_frame_ts - 0.0048`. Details: `docs/timestamping.md`. Rerun if
-      exposure settings or cameras change.
+- [x] Eye - scene timestamp offset (flash test, 10 runs, corrected for the
+      scene cam's rolling shutter): ~0 ms at 1 ms eye exposure (what the App
+      settles at), 4.4 ms at 8 ms; runs agree within 0.6 ms. Scene rows span
+      ~25 ms top to bottom, so correct for row too. Details:
+      `docs/timestamping.md`. Rerun if exposure settings or cameras change.
 - [x] Eye exposure locked per session: manual mode + one-shot software AE at
       startup (`EYE_EXPOSURE`, `exposure_settle.py`), recorded in metadata. The
       OV9281's own AE never reports its exposure, so it can't be logged.
-- [ ] Verify the exposure dependence of the eye offset (E/2 model): flash test
-      at `--eye-exposure 20` and `90`; expect ~3.5 ms shift
+- [x] Exposure dependence of the eye offset: moves ~4.3 ms from 1 to 8 ms
+      exposure; the E/2 model predicts 3.5 ms. Measure in between if the App
+      ever settles there.
+- [ ] LED flash test seen by BOTH cams (GPIO, host-timestamped): checks whether
+      averaging on and off edges is right (they disagree by 10-14 ms at 1 ms
+      exposure) and pins down the scene readout time (21-27 ms)
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
       timestamps. Matters for click-label timing / latency studies

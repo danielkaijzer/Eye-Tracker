@@ -68,32 +68,51 @@ timestamp marks when the camera **starts sending** the frame: after exposure,
 readout and JPEG encoding. It also includes the minimum host USB processing
 delay, which the envelope fit can't separate out. Both delays are fixed per
 camera, but they differ between cameras. Frames paired by equal timestamps are
-therefore off by a constant.
+therefore off by a constant at a given eye exposure, plus a term for the scene
+row (next section).
+
+Clock sync alone can't remove this. The envelope fit is a one-way version of
+what NTP does, and it handles clock offset and drift. The delay from light to
+stamp happens inside the camera, before anything is timestamped, so it has to
+be measured with light.
 
 ## Eye vs scene offset (`scripts/extras/flash_sync_test.py`)
 
 The flash test points both cams at a flashing square and finds, for each
-camera, when its timestamps say the light changed. Five handheld runs on
-2026-09-23 (eye exposure 8 ms manual, scene 33.2 ms):
+camera, when its timestamps say the light changed. Ten handheld runs, 30
+flashes each, scene exposure 33.2 ms, corrected to the scene image's middle row:
 
-- **eye - scene: 4.8 ms** (per-run medians 4.64-5.31 ms). Eye timestamps run
-  ~5 ms later than scene timestamps for the same light. To pair frames by
-  light, use `eye_frame_ts - 0.0048`.
-- Systematic uncertainty is about +/-2 ms. On flash-on edges the difference is
-  7.3 ms; on flash-off edges it's 3.0 ms. The cams integrate over very
-  different exposures (8 ms global shutter vs 33 ms rolling shutter), and the
-  VA panel brightens and darkens at different speeds, so edge shape moves each
-  camera's crossing differently. This is well under one frame for either cam.
-- Latency from flip request to camera timestamp (includes display latency,
+| Eye exposure | Date | Runs | eye - scene |
+|---|---|---|---|
+| 8 ms | 2026-09-23 | 5 | 4.10 to 4.55 ms |
+| 8 ms | 2026-12-25 | 2 | 4.61, 4.68 ms |
+| 1 ms (what the App settles at) | 2026-12-25 | 3 | -0.18 to 0.19 ms |
+
+- To pair frames by light, use `eye_frame_ts - offset` with the offset for the
+  session's eye exposure (`eye_cam.exposure_ms`): **about 0 at 1 ms, 4.4 ms at
+  8 ms**. Exposures in between haven't been measured.
+- **Scene rows are not simultaneous.** The scene cam has a rolling shutter that
+  takes ~25 ms from the top row to the bottom one, so the top and bottom are
+  ~12 ms either side of the middle. For scene row `y` (0 = top, 1 = bottom)
+  compare against `scene_frame_ts + 0.025 * (y - 0.5)`. Estimates of the 25 ms
+  range from 21 to 27 ms, so the correction is least certain at the edges.
+- Without the row correction, the result depends on where the square sits in
+  the scene image: the 8 ms runs from the two dates disagreed by ~4 ms. An
+  earlier version of this page gave 4.8 ms, uncorrected.
+- Repeatability is under 1 ms; absolute accuracy is not established to that
+  level. On-edges and off-edges still disagree (by 10-14 ms at 1 ms exposure),
+  and the offset is their average, which assumes the error is symmetric. An
+  LED seen by both cams would test that (see `TODO.md`).
+- Latency from flip request to camera timestamp in the 2026-09-23 runs, not
+  row-corrected (includes display latency,
   which has ~2.9 ms spread from the 100 Hz refresh phase): eye 17 ms on /
   27 ms off, scene 10 ms on / 24 ms off. This is the figure to use when
   relating frames to stimulus times logged the same way, such as dot onsets.
 
 The offset depends on exposure settings. Rerun the test if you change them,
-or if you change cameras. A PTS taken after readout moves by half of any
-exposure change relative to mid-exposure: up to ~5 ms across the eye cam's
-0.5-9.9 ms range. That model is unverified: running the flash test at two eye
-exposures would confirm it.
+or if you change cameras. A PTS taken after readout should move by half of any
+exposure change relative to mid-exposure: 3.5 ms from 1 to 8 ms. We measured
+~4.3 ms, so that model is roughly right but doesn't explain all of it.
 
 ## Eye exposure is locked per session
 

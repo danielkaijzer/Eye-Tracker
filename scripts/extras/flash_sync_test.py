@@ -28,6 +28,13 @@ Results, per camera and edge (rising = on, falling = off):
   Subtract it from eye_frame_ts (or add to scene_frame_ts) to pair frames by
   the moment light hit the sensors.
 
+The scene cam has a rolling shutter: its rows are exposed one after another,
+~25 ms top to bottom, so the raw difference depends on how high the square
+sits in the scene image. The reported offset is corrected to the scene
+image's middle row (SCENE_READOUT_S). On and off edges disagree by several
+ms, in opposite directions, so the offset is the average of the two edge
+means, not a median over the pooled edges.
+
 The eye cam's exposure is pinned (manual, --eye-exposure) during the test so
 the result isn't smeared by auto exposure, and restored afterwards. Keep the
 scene cam's exposure as the App uses it.
@@ -67,6 +74,12 @@ from scripts.eyetracker.config import EYE_UVC_ID, SCENE_UVC_ID
 # Largest |camera offset| the analysis windows tolerate. Flash timing below
 # is derived from it so baseline/plateau windows never straddle an edge.
 _MAX_OFFSET_S = 0.10
+# Scene cam rolling shutter: time from exposing the top row to the bottom row.
+# Measured 2026-12-25 from 10 runs: 27 +/- 1 ms from how the offset moves with
+# the square's height across runs, 21-25 ms from row bands within single runs
+# (after allowing for the monitor's own top-to-bottom scanout).
+SCENE_READOUT_S = 0.025
+_ROW_BANDS = 6
 _SMALL = {"eye": (160, 120), "scene": (192, 108)}   # stored frame size
 
 
@@ -268,9 +281,8 @@ def _crossings(ts, b, events, on_s):
     return np.array(rising), np.array(falling)
 
 
-def _brightness(frames, ts, events, on_s):
-    """Mean over the pixels that respond to the flash (lit - dark >= half of
-    the strongest response). Returns (brightness per frame, contrast)."""
+def _flash_response(frames, ts, events, on_s):
+    """Per-pixel lit - dark brightness, or None without lit and dark frames."""
     m = _MAX_OFFSET_S
     lit = np.zeros(len(ts), bool)
     dark = np.zeros(len(ts), bool)
@@ -279,11 +291,56 @@ def _brightness(frames, ts, events, on_s):
             lit |= (ts > t + m) & (ts < t + on_s - m)
             dark |= (ts > t - 3 * m) & (ts < t - m)
     if not lit.any() or not dark.any():
+        return None
+    return frames[lit].mean(0) - frames[dark].mean(0)
+
+
+def _brightness(frames, ts, events, on_s):
+    """Mean over the pixels that respond to the flash (lit - dark >= half of
+    the strongest response). Returns (brightness per frame, contrast)."""
+    diff = _flash_response(frames, ts, events, on_s)
+    if diff is None:
         return None, 0.0
-    diff = frames[lit].mean(0) - frames[dark].mean(0)
     contrast = float(diff.max())
     mask = diff >= 0.5 * contrast
     return frames[:, mask].mean(1), contrast
+
+
+def _mid_row_crossings(frames, ts, events, on_s, readout_s):
+    """_crossings() measured in horizontal bands of the square, each moved to
+    the image's middle row, then averaged per edge. Lower rows are exposed
+    later, so they see an edge in an earlier-stamped frame. Pass readout_s=0
+    for a global shutter. Returns (rising, falling, square centre row as a
+    fraction of image height)."""
+    diff = _flash_response(frames, ts, events, on_s)
+    mask = diff >= 0.5 * diff.max()
+    height = mask.shape[0]
+    top, bottom = np.percentile(np.nonzero(mask)[0], [2, 98])
+    edges = np.linspace(top, bottom + 1, _ROW_BANDS + 1)
+    rows = np.arange(height)
+    rising, falling = [], []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        band = mask & ((rows >= lo) & (rows < hi))[:, None]
+        if not band.any():
+            continue
+        shift = readout_s * ((lo + hi) / 2 / height - 0.5)
+        rise, fall = _crossings(ts, frames[:, band].mean(1), events, on_s)
+        rising.append(rise + shift)
+        falling.append(fall + shift)
+    # Plain mean: an edge missing in any band is dropped, since averaging the
+    # remaining bands would be biased by the monitor's scanout.
+    return (np.mean(rising, axis=0), np.mean(falling, axis=0),
+            (top + bottom + 1) / 2 / height)
+
+
+def _edge_balanced_offset(on, off):
+    """(mean of on-edge mean and off-edge mean, its standard error), s."""
+    on, off = on[np.isfinite(on)], off[np.isfinite(off)]
+    if len(on) < 2 or len(off) < 2:
+        return float("nan"), float("nan")
+    err = 0.5 * np.hypot(on.std(ddof=1) / len(on) ** 0.5,
+                         off.std(ddof=1) / len(off) ** 0.5)
+    return float((on.mean() + off.mean()) / 2), float(err)
 
 
 def _stats(x):
@@ -295,6 +352,8 @@ def _stats(x):
 
 
 def analyze(path):
+    """Print the results; returns the eye - scene offset (s) at the scene
+    image's middle row, or None if either camera missed the flash."""
     d = np.load(path, allow_pickle=True)
     events = [tuple(e) for e in d["events"]]
     on_s = float(d["on_ms"]) / 1e3
@@ -305,7 +364,7 @@ def analyze(path):
     print(f"\n{os.path.basename(path)}: {sum(1 for _, s in events if s)} flashes, "
           f"{clock}, eye exposure {d['eye_exposure']}, scene exposure "
           f"{d['scene_exposure']} (units of 100 us)")
-    res = {}
+    res, centre = {}, {}
     for name in ("eye", "scene"):
         ts, frames = d[f"{name}_ts"], d[f"{name}_frames"].astype(np.float32)
         if f"{name}_src" in d.files:
@@ -324,21 +383,28 @@ def analyze(path):
             print("  camera doesn't see the flash clearly; re-aim / raise exposure")
             continue
         rise, fall = _crossings(ts, b, events, on_s)
-        res[name] = (rise, fall)
+        *res[name], centre[name] = _mid_row_crossings(
+            frames, ts, events, on_s, SCENE_READOUT_S if name == "scene" else 0.0)
         print(f"  on  edge  latency vs flip: {_stats(rise)}")
         print(f"  off edge  latency vs flip: {_stats(fall)}")
-    if len(res) == 2:
-        dr = res["eye"][0] - res["scene"][0]
-        df = res["eye"][1] - res["scene"][1]
-        both = np.concatenate([dr, df])
-        print("\neye - scene (display latency cancels):")
-        print(f"  on  edges: {_stats(dr)}")
-        print(f"  off edges: {_stats(df)}")
-        print(f"  all edges: {_stats(both)}")
-        off = np.nanmedian(both) * 1e3
-        print(f"\n=> eye stamps run {abs(off):.2f} ms {'LATER' if off > 0 else 'EARLIER'} "
-              f"than scene stamps for the same light. To pair frames by light, "
-              f"use eye_frame_ts {'-' if off > 0 else '+'} {abs(off):.2f} ms.")
+    if len(res) < 2:
+        return None
+    dr = res["eye"][0] - res["scene"][0]
+    df = res["eye"][1] - res["scene"][1]
+    off, err = _edge_balanced_offset(dr, df)
+    print(f"\neye - scene at the scene image's middle row (square was centred at "
+          f"{centre['scene']:.2f} of its height; display latency cancels):")
+    print(f"  on  edges: {_stats(dr)}")
+    print(f"  off edges: {_stats(df)}")
+    if not np.isfinite(off):
+        print("  too few resolved edges for an offset")
+        return None
+    print(f"\n=> offset {off * 1e3:+.2f} ms (+/- {err * 1e3:.2f} statistical; average of "
+          f"on and off edges), at eye exposure {int(d['eye_exposure']) / 10:.1f} ms. "
+          "To pair by light, use eye_frame_ts - offset. A scene row y (0 = top, "
+          f"1 = bottom) was exposed {SCENE_READOUT_S * 1e3:.0f} ms * (y - 0.5) "
+          "later than the middle row.")
+    return off
 
 
 # ---- main --------------------------------------------------------------------
