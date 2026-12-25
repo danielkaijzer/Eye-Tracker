@@ -26,14 +26,31 @@ Steps 3 and 4 can share one session at the rig.
 
 - [ ] Check the scene exposure hotkeys and `metadata.json` from a real session
 
+## Click-intent data (after `timestamping` merges)
+
+Plan and sync options: `docs/click_intent_timing.md`.
+
+- [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
+- [ ] Validate the click path with the flash sync test before collecting data
+- [ ] Later: hybrid mode (Jetson records, Mac front end over USB-C Ethernet):
+      clock sync via chrony/LSL or a GPIO pulse, `NSEvent.timestamp` for
+      clicks, measured clock offset in `metadata.json`
+
 ## Capture architecture
 
 - [ ] Stamp each frame on arrival in the grabber thread (feeds timestamping below).
       Done on `timestamping`.
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
-- [ ] ArUco on full 1080p is ~45 ms/frame, so the loop drops to ~14 Hz during
-      calibration. Try detecting on a downscaled frame and rescaling corners.
+- [x] Calibration lag: the overlay reloaded its fonts every frame (~175 ms,
+      now ~2 ms). Median time per captured sample 388 -> 141 ms.
+- [ ] Save calibration PNGs on a background thread. Writing the scene + eye
+      images blocks the loop for ~95-115 ms per sample, most of what's left.
+      Aborted/rejected points delete their images, so pending writes must
+      finish or be cancelled first. Lower PNG compression didn't help.
+- [ ] ArUco on full 1080p is ~21 ms/frame (timed offline on saved session
+      frames, 2026-12-25; earlier estimate was ~45 ms). Lower priority than the
+      PNG saving. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
 - [ ] Pin the eye cam mode: request it in `_eye_cam_settings()` (today it's the
@@ -47,12 +64,50 @@ Steps 3 and 4 can share one session at the rig.
 
 ## Timestamping + sync
 
-- [ ] Hardware / driver frame timestamps for both cams (V4L2 buffer timestamps,
-      UVC PTS/SCR), logged per frame
+- [x] Camera-clock frame timestamps for both cams: each frame's UVC PTS is
+      converted to host CLOCK_MONOTONIC in userspace through its SCR samples
+      (`cameras/uvc_clock.py`): ~0.001 ms period jitter, drift vs host within
+      +/-5 ppm. Logged per calibration sample (`eye_frame_ts` /
+      `scene_frame_ts`); source + clock fit in `metadata.json`. Check:
+      `probe_uvc_timestamps`. Needs `options uvcvideo nodrop=1 hwtimestamps=0`
+      in `/etc/modprobe.d/uvcvideo.conf` (set on the Jetson 2026-09-23).
+      Why not the kernel's conversion (hwtimestamps=1): the eye cam's bridge
+      reports a free-running SOF counter in SCR (~1003/s), which the 5.15
+      driver trusts, so its stamps drifted ~2600 ppm and jumped >100 ms.
+      Kernel 6.8+ has a quirk for this class of camera.
+- [x] Eye - scene timestamp offset (flash test, 10 runs, corrected for the
+      scene cam's rolling shutter): ~0 ms at 1 ms eye exposure (what the App
+      settles at), 4.4 ms at 8 ms; runs agree within 0.6 ms. Scene rows span
+      ~25 ms top to bottom, so correct for row too. Details:
+      `docs/timestamping.md`. Rerun if exposure settings or cameras change.
+- [x] Eye exposure locked per session: manual mode + one-shot software AE at
+      startup (`EYE_EXPOSURE`, `exposure_settle.py`), recorded in metadata. The
+      OV9281's own AE never reports its exposure, so it can't be logged.
+- [x] Exposure dependence of the eye offset: moves ~4.3 ms from 1 to 8 ms
+      exposure; the E/2 model predicts 3.5 ms. Measure in between if the App
+      ever settles there.
+- [ ] LED flash test seen by BOTH cams (GPIO, host-timestamped): checks whether
+      averaging on and off edges is right (they disagree by 10-14 ms at 1 ms
+      exposure) and pins down the scene readout time (21-27 ms)
+- [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
+      driven from a Jetson GPIO pin in view of the eye cam, toggled with host
+      timestamps. Matters for click-label timing / latency studies
+- [ ] Click-event labels for passive recording: host input timestamps (evdev
+      events can be switched to CLOCK_MONOTONIC via EVIOCSCLOCKID) + click
+      x,y; pick eye frames in a window before each click
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
-- [ ] Clock offset / drift / round-trip estimation between camera clocks and
-      the host: LSL, or our own NTP-style exchange
+- [ ] Reject corrupt MJPEG frames in the App. `nodrop=1` lets uvcvideo deliver
+      frames it flags as corrupt: 3 in one handheld flash run (cables moving),
+      0 in 2 min stationary (15,662 frames). A raw-bytes EOI check
+      (`CAP_PROP_CONVERT_RGB=0` + `cv2.imdecode`) only catches truncation;
+      catching mid-frame loss needs a strict decoder (libturbojpeg +
+      PyTurboJPEG, `TJFLAG_STOPONWARNING`).
+- [ ] Record the full eye + scene streams with timestamps (not just
+      calibration samples): a recorder on the `cameras/` grabber threads that
+      logs per-frame ts (the old eye-only MP4 `record.py` was removed)
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps
+- [ ] Multi-machine / other devices (EEG etc.): LSL on top of these timestamps.
+      Not needed on one host.
 
 ## Accuracy: depth / parallax + headset slip
 

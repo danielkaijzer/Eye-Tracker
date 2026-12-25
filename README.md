@@ -97,6 +97,7 @@ docs/                       # Implementation notes, citations, architecture
     uvc_exposure_cheatsheet.md      # macOS uvc-util camera controls from the terminal
     data_collection.md              # Fields the data-collection pipeline captures
     dataset_format.md               # On-disk format for sessions + calibration artifacts
+    timestamping.md                 # Camera-clock frame timestamps (Linux) + eye/scene offset
     citations/                      # references.bib + references.tex
 
 data/                       # Recorded calibration sessions (gitignored)

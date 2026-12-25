@@ -67,6 +67,15 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Timing and sync
 
+- 2026-12-15 · *Unverified (from specs, not measured):* for click-intent labels,
+  click↔eye jitter matters more than a constant offset. The MX Master 3S polls at
+  125 Hz (up to 8 ms jitter); use a wired 1000 Hz mouse, ideally on the Jetson's
+  clock. Mac↔Jetson sync over a cable: chrony/LSL ~0.1–0.5 ms, GPIO pulse ~10 µs.
+  → `docs/click_intent_timing.md`
+- 2026-12-15 · **Direction (not yet decided):** finish `timestamping` on Linux
+  first; later also support a hybrid where the Jetson records the cameras and a
+  Mac is the front end over a cable, with the clock offset logged per session.
+  → `docs/click_intent_timing.md`
 - 2026-09-23 · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to
   run, ~±2 ms systematic. Rerun if exposure or cameras change.
   → `docs/timestamping.md` (on branch `timestamping`)
@@ -113,5 +122,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Scope
 
+- 2026-12-15 · Research goal: classify intent to click (yes/no) from gaze in
+  the ~150–400 ms before a mouse click. → `docs/click_intent_timing.md`
 - 2026-09-24 · **Decision:** no frontend until the tracking fundamentals work. The
   paused Next.js dashboard and its tools were removed (they're in git history).

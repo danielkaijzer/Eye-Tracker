@@ -7,7 +7,7 @@ state directly.
 """
 import base64
 import tkinter as tk
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -36,6 +36,7 @@ class TkCalibrationOverlay(CalibrationOverlay):
         self._canvas: Optional[tk.Canvas] = None
         self._key_queue: List[str] = []
         self._photo_images: list = []
+        self._font_holders: Dict[int, tk.Label] = {}   # see _font()
         self.screen_width = 0
         self.screen_height = 0
         # Per-frame state stamped by the App before render() (the App owns
@@ -59,6 +60,7 @@ class TkCalibrationOverlay(CalibrationOverlay):
     def open(self) -> Tuple[int, int]:
         self._key_queue = []
         self._photo_images = []
+        self._font_holders = {}
         root = tk.Tk()
         root.configure(bg="black")
         root.attributes("-fullscreen", True)
@@ -103,6 +105,7 @@ class TkCalibrationOverlay(CalibrationOverlay):
         self._root = None
         self._canvas = None
         self._photo_images = []
+        self._font_holders = {}
         self._preview_photos = []
         self.preview_enabled = False
         self.preview_scene = None
@@ -169,10 +172,10 @@ class TkCalibrationOverlay(CalibrationOverlay):
             status += (" - press 'c' to capture, 's' to skip, "
                        "'p' = preview, 'q' to quit")
         canvas.create_text(self.screen_width // 2, 40, text=status,
-                           fill="white", anchor="n", font=("Courier", 20))
+                           fill="white", anchor="n", font=self._font(20))
         if routine.notice:
             canvas.create_text(self.screen_width // 2, 80, text=routine.notice,
-                               fill="#ffb000", anchor="n", font=("Courier", 16))
+                               fill="#ffb000", anchor="n", font=self._font(16))
 
         self._draw_bottom_hud()
         self._draw_preview()
@@ -188,16 +191,16 @@ class TkCalibrationOverlay(CalibrationOverlay):
         canvas.create_text(
             cx, cy - 40,
             text=f"Pose {routine.current_pose}/{routine.num_poses} done",
-            fill="white", anchor="s", font=("Courier", 28))
+            fill="white", anchor="s", font=self._font(28))
         canvas.create_text(
             cx, cy,
             text=f"Next: {routine.next_pose_guidance()}",
-            fill="#ffd000", anchor="center", font=("Courier", 22),
+            fill="#ffd000", anchor="center", font=self._font(22),
             width=int(self.screen_width * 0.7))
         canvas.create_text(
             cx, cy + 70,
             text="Reposition, then press 'c' to continue ('q' to quit)",
-            fill="white", anchor="n", font=("Courier", 18))
+            fill="white", anchor="n", font=self._font(18))
 
         self._draw_bottom_hud()
         self._draw_preview()
@@ -234,7 +237,7 @@ class TkCalibrationOverlay(CalibrationOverlay):
                                     fill="#181818", outline="#606060")
             canvas.create_text(x, top - 4, text=label,
                                fill="#c0c0c0", anchor="sw",
-                               font=("Courier", 13))
+                               font=self._font(13))
             canvas.create_image(x, top, anchor="nw", image=photo)
             x += w + gap
 
@@ -310,23 +313,32 @@ class TkCalibrationOverlay(CalibrationOverlay):
         color = "#00ff00" if marker_count == 4 else "#ff6060"
         canvas.create_text(center_x, self.screen_height - 40,
                            text=text,
-                           fill=color, anchor="s", font=("Courier", 16))
+                           fill=color, anchor="s", font=self._font(16))
         if not self.pupil_ok:
             canvas.create_text(center_x, self.screen_height - 66,
                                text="pupil: not detected",
-                               fill="#ff6060", anchor="s", font=("Courier", 16))
+                               fill="#ff6060", anchor="s", font=self._font(16))
         if self.exposure_status:
             canvas.create_text(
                 center_x, self.screen_height - 92,
                 text=f"{self.exposure_status}  ('['/']' fine, '{{'/'}}' coarse)",
-                fill="#b0b0b0", anchor="s", font=("Courier", 14))
+                fill="#b0b0b0", anchor="s", font=self._font(14))
         canvas.create_text(
             center_x, self.screen_height - 116,
             text=(f"marker white: {self.marker_white_level}/255  "
                   "('-'/'=' adjust)"),
-            fill="#b0b0b0", anchor="s", font=("Courier", 14))
+            fill="#b0b0b0", anchor="s", font=self._font(14))
 
     # ---- internals ----
+
+    def _font(self, size: int) -> Tuple[str, int]:
+        """Courier at `size`, kept loaded by a hidden Label. Tk frees a font
+        when its last user goes away, so without this render()'s delete("all")
+        forces a reload every frame (~175 ms/frame on the Jetson)."""
+        font = ("Courier", size)
+        if size not in self._font_holders:
+            self._font_holders[size] = tk.Label(self._root, font=font)
+        return font
 
     def _on_key(self, ch: str) -> None:
         self._key_queue.append(ch)
