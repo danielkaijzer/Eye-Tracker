@@ -35,3 +35,10 @@ class GridPattern(TargetPattern):
                 y = int(self.margin + r * usable_h / (self.rows - 1))
                 pts.append((x, y))
         return pts
+
+
+class CenterPattern(TargetPattern):
+    """One target in the middle of the screen (one-point recenter)."""
+
+    def generate(self, screen_width: int, screen_height: int) -> List[XY]:
+        return [(screen_width // 2, screen_height // 2)]

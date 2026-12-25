@@ -14,10 +14,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   (~23-27 scene px wide, so gaze near its edge mislabels a point by up to ~12 px).
   LOO was 18.8 px avg (5 runs) vs 21.0 px (3 dot runs, all last, user tired):
   inconclusive (p = 0.5), kept as the more exact aim point. → `config.py`
-- 2026-12-25 · Drift between back-to-back runs: using one calibration on the next
-  run's points gives ~26 px average error (11-55), ~15 px once the overall shift is
-  removed (best case: shift taken from the same points). Likely headset slip, maybe
-  head position too. → `TODO.md` (one-point recenter)
+- 2026-12-25 · A one-point recenter nearly replaces a full recalibration offline.
+  Using one quick calibration on the next run (11 pairs, headset re-seated and head
+  moved in between), error went from 126 px to 22 px; a fresh 9-point fit scores
+  19.5 px LOO. Shift the pupil input, not the gaze output (33 px). Over larger
+  changes (September vs December) it only gets to ~41 px. *Unverified live.*
+  → `gaze/polynomial.py` (`recenter`)
 - 2026-12-25 · Quick-calibration LOO swings a lot on the same rig and day
   (13.9-26.7 px over 12 runs), so one run per setting can't show an improvement.
 - 2026-12-25 · Lens-corrected homography on 4 saved sessions: labels move 1.3-1.6

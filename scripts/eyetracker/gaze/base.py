@@ -35,6 +35,13 @@ class GazeMapper(ABC):
         """Return the scene-cam pixel for the given pupil pixel.
         Caller is responsible for clipping / smoothing."""
 
+    def recenter(self, pupil_xy: XY, scene_xy: XY) -> Optional[XY]:
+        """Adjust the current fit so `pupil_xy` maps to `scene_xy`, e.g. after
+        the headset slipped. Returns the pupil shift applied (px), or None if
+        unsupported or no shift works; the fit is then unchanged. Dropped by
+        the next fit() / load_state_dict()."""
+        return None
+
     @abstractmethod
     def is_fitted(self) -> bool:
         """True iff fit() has been called or load_state_dict() restored coefficients."""

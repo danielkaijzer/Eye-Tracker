@@ -43,6 +43,8 @@ class PolynomialGazeMapper(GazeMapper):
         self.degree = degree
         self.coeffs_x: Optional[np.ndarray] = None
         self.coeffs_y: Optional[np.ndarray] = None
+        # Added to every pupil position before the polynomial (see recenter).
+        self.pupil_offset = np.zeros(2)
 
     def set_degree(self, degree: int) -> None:
         """Change the active degree. Invalidates any previous fit."""
@@ -79,6 +81,7 @@ class PolynomialGazeMapper(GazeMapper):
         cy, _, _, _ = np.linalg.lstsq(A, by, rcond=None)
         self.coeffs_x = cx
         self.coeffs_y = cy
+        self.pupil_offset = np.zeros(2)
 
         # Leave-one-out reprojection error, degree-agnostic: for each point,
         # refit on the other n-1 rows and measure the held-out residual in
@@ -99,8 +102,32 @@ class PolynomialGazeMapper(GazeMapper):
     def predict(self, pupil_xy: XY) -> XY:
         if not self.is_fitted():
             raise RuntimeError("PolynomialGazeMapper.predict() called before fit().")
-        feat = _build_features(pupil_xy[0], pupil_xy[1], self.degree)
-        return float(feat @ self.coeffs_x), float(feat @ self.coeffs_y)
+        x, y = self._map(np.asarray(pupil_xy, dtype=float) + self.pupil_offset)
+        return float(x), float(y)
+
+    def _map(self, pupil: np.ndarray) -> np.ndarray:
+        feat = _build_features(pupil[0], pupil[1], self.degree)
+        return np.array([feat @ self.coeffs_x, feat @ self.coeffs_y])
+
+    def recenter(self, pupil_xy: XY, scene_xy: XY) -> Optional[XY]:
+        """Shift the pupil input, not the gaze output: headset slip moves the
+        pupil in the eye image, and the polynomial is curved, so an output
+        shift that is right at one point is wrong elsewhere (22 vs 33 px mean
+        error on the next run, 2026-12-25; docs/findings.md)."""
+        if not self.is_fitted():
+            return None
+        seen = np.asarray(pupil_xy, dtype=float)
+        target = np.asarray(scene_xy, dtype=float)
+        p = seen.copy()
+        for _ in range(30):    # Newton, with steps capped to stay stable
+            here = self._map(p)
+            jac = np.column_stack([self._map(p + step) - here for step in np.eye(2)])
+            delta = np.linalg.lstsq(jac, target - here, rcond=None)[0]
+            p = p + np.clip(delta, -15.0, 15.0)
+        if not np.linalg.norm(self._map(p) - target) < 1.0:    # also catches NaN
+            return None
+        self.pupil_offset = p - seen
+        return float(self.pupil_offset[0]), float(self.pupil_offset[1])
 
     def is_fitted(self) -> bool:
         return self.coeffs_x is not None and self.coeffs_y is not None
@@ -125,5 +152,6 @@ class PolynomialGazeMapper(GazeMapper):
                     f"Cannot infer polynomial degree from {len(cx)} coefficients."
                 )
         self.degree = int(degree)
+        self.pupil_offset = np.zeros(2)
         self.coeffs_x = cx
         self.coeffs_y = cy
