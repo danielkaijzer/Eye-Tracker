@@ -86,11 +86,12 @@ flashes each, scene exposure 33.2 ms, corrected to the scene image's middle row:
 |---|---|---|---|
 | 8 ms | 2026-09-23 | 5 | 4.10 to 4.55 ms |
 | 8 ms | 2026-12-25 | 2 | 4.61, 4.68 ms |
-| 1 ms (what the App settles at) | 2026-12-25 | 3 | -0.18 to 0.19 ms |
+| 1 ms | 2026-12-25 | 3 | -0.18 to 0.19 ms |
 
 - To pair frames by light, use `eye_frame_ts - offset` with the offset for the
   session's eye exposure (`eye_cam.exposure_ms`): **about 0 at 1 ms, 4.4 ms at
-  8 ms**. Exposures in between haven't been measured.
+  8 ms**. Exposures in between haven't been measured, and the App does settle
+  there sometimes (0.9 to 3.7 ms so far).
 - **Scene rows are not simultaneous.** The scene cam has a rolling shutter that
   takes ~25 ms from the top row to the bottom one, so the top and bottom are
   ~12 ms either side of the middle. For scene row `y` (0 = top, 1 = bottom)

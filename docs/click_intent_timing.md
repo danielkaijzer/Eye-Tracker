@@ -65,4 +65,4 @@ use a photodiode) instead of trusting the render time.
 ## Validation
 
 Validate any capture/sync path with the flash sync test before collecting data on
-it (→ `docs/timestamping.md` on `timestamping`).
+it (→ `docs/timestamping.md`).
