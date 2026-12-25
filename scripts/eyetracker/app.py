@@ -163,16 +163,8 @@ class App:
             self._process_eye_frame(eye_frame)
 
             was_calibration_active = self.routine.is_active
-            if self.routine.is_collecting:
-                self.routine.tick(
-                    pupil_center=self.last_pupil_center,
-                    eye_frame=self.last_eye_frame,
-                    scene_frame=self.last_scene_frame,
-                    confidence=self.last_confidence,
-                    eye_ts=self.last_eye_ts,
-                    scene_ts=self.last_scene_ts,
-                )
-
+            # Read the scene before tick() so each sample pairs this pass's eye
+            # and scene frames, not the previous pass's scene frame.
             if self.scene_cam is not None:
                 ext_frame = self.scene_cam.read()
                 if ext_frame is not None:
@@ -191,6 +183,16 @@ class App:
                     if self.mapper.is_fitted() and not self.routine.is_active:
                         gaze_xy = self._predict_gaze_scene_xy()
                     self.display.show_scene(ext_frame, gaze_xy)
+
+            if self.routine.is_collecting:
+                self.routine.tick(
+                    pupil_center=self.last_pupil_center,
+                    eye_frame=self.last_eye_frame,
+                    scene_frame=self.last_scene_frame,
+                    confidence=self.last_confidence,
+                    eye_ts=self.last_eye_ts,
+                    scene_ts=self.last_scene_ts,
+                )
 
             if self.routine.is_active and self.overlay.is_open():
                 self.overlay.exposure_status = self._exposure_overlay_text()
