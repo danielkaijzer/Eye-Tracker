@@ -52,6 +52,7 @@ python -m scripts.eyetracker                    # macOS demo
 | `c` | Quick calibration (3×3 grid, degree-2 polynomial). During calibration: capture the current point, or start the next pose |
 | `d` | Detailed calibration (5×4 grid, degree-3 polynomial, with worst-point recapture) |
 | `m` | Multi-pose calibration (one grid per head pose, aggregated into one fit — widens field-of-view coverage; press `c` to start each pose) |
+| `t` | Switch the calibration target between bullseye and plain dot (between calibrations) |
 | `v` | Validation capture (collect-only; writes a held-out session tagged `phase: validation` for accuracy measurement, leaves the live calibration untouched) |
 | `l` | Load most recent saved calibration |
 | `r` | Reset the pye3d 3D pupil model (give it ~30 s to reconverge) |

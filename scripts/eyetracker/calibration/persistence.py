@@ -65,6 +65,8 @@ class CalibrationSnapshot:
     # Per-camera capture settings, {"eye"|"scene": {...}}: exposure and what
     # eye_frame_ts / scene_frame_ts are. Merged into eye_cam / scene_cam.
     camera_info: Optional[dict] = None
+    # Look of the on-screen fixation target (style + sizes in screen px).
+    target_info: Optional[dict] = None
 
 
 @dataclass
@@ -197,6 +199,7 @@ def write_session_metadata(session_dir: str,
             "ids": list(ARUCO_IDS),
             "screen_centers": _to_list(snapshot.aruco_screen_centers),
         },
+        "calibration_target": snapshot.target_info,
         "superseded_fixation_ids": list(snapshot.superseded_fixation_ids),
         "rig_calibration_id": None,
         "intrinsics": {"eye": None, "scene": _scene_intrinsics_snapshot()},

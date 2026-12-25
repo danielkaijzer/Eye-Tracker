@@ -129,6 +129,17 @@ GAZE_D_CUTOFF = 1.0
 
 
 # ---- Calibration -------------------------------------------------------------
+# Active calibration target. The label assumes the user looks at its exact
+# center, but the plain 40 px "dot" is ~25 scene px wide on the rig, so gaze
+# resting near its edge mislabels a point by up to ~12 px. "bullseye" keeps the
+# same outer disc (easy to find) and adds a black cross with a small center dot
+# to aim at (after Thaler et al. 2013). 't' switches styles between
+# calibrations; each session records its style in metadata.json.
+CALIB_TARGET_STYLE = "bullseye"      # "bullseye" or "dot"
+CALIB_TARGET_RADIUS_PX = 20
+CALIB_TARGET_CROSS_PX = 10           # cross line width (bullseye)
+CALIB_TARGET_CENTER_RADIUS_PX = 4    # center dot (bullseye)
+
 CALIB_SAMPLES = 15
 CALIB_INLIERS = 10
 CALIB_STD_THRESH = 12.0
