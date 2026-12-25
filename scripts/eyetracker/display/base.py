@@ -84,10 +84,3 @@ class CalibrationOverlay(ABC):
 
     def toggle_preview(self) -> None:
         """Optional: toggle the in-overlay camera preview. Default: no-op."""
-
-    def toggle_target_style(self) -> None:
-        """Optional: switch the calibration target's look. Default: no-op."""
-
-    def target_info(self) -> Optional[dict]:
-        """Optional: the calibration target's look, for session metadata."""
-        return None

@@ -136,9 +136,6 @@ class CalibrationRoutine:
         # Set by the App: per-camera capture settings (exposure, timestamp
         # source + clock fit), merged into metadata.json eye_cam / scene_cam.
         self.camera_info: Optional[Callable[[], dict]] = None
-        # Set by the App at start: what the on-screen target looks like
-        # (metadata.json calibration_target).
-        self.target_info: Optional[dict] = None
         self.session_dir: Optional[str] = None
         self.labels_path: Optional[str] = None
 
@@ -585,7 +582,6 @@ class CalibrationRoutine:
             scene_size=self.scene_size,
             screen_size=screen_size,
             camera_info=self.camera_info() if self.camera_info else None,
-            target_info=self.target_info,
         )
 
     def _discard_pending(self) -> None:

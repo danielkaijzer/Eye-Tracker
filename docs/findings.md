@@ -10,12 +10,16 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
-- 2026-12-25 · The plain 40 px calibration dot is ~23-27 scene px wide (0.7-0.8°
-  at 70-85 cm), so gaze near its edge mislabels a point by up to ~12 px. A
-  bullseye target replaces it; *whether it lowers error is unverified*.
-  → `config.py` (`CALIB_TARGET_*`), `TODO.md`
+- 2026-12-25 · **Decision:** calibrate with a bullseye, not the plain 40 px dot
+  (~23-27 scene px wide, so gaze near its edge mislabels a point by up to ~12 px).
+  LOO was 18.8 px avg (5 runs) vs 21.0 px (3 dot runs, all last, user tired):
+  inconclusive (p = 0.5), kept as the more exact aim point. → `config.py`
+- 2026-12-25 · Drift between back-to-back runs: using one calibration on the next
+  run's points gives ~26 px average error (11-55), ~15 px once the overall shift is
+  removed (best case: shift taken from the same points). Likely headset slip, maybe
+  head position too. → `TODO.md` (one-point recenter)
 - 2026-12-25 · Quick-calibration LOO swings a lot on the same rig and day
-  (14.3-26.7 px over 4 runs), so one run per setting can't show an improvement.
+  (13.9-26.7 px over 12 runs), so one run per setting can't show an improvement.
 - 2026-12-25 · Lens-corrected homography on 4 saved sessions: labels move 1.3-1.6
   px on average (2.8 max) and LOO by -0.6 to +1.0 px. Fit to the marker corners is
   mixed, so real frames don't yet confirm it's more accurate. → `TODO.md` (Accuracy)

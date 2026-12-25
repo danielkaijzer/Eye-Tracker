@@ -63,8 +63,9 @@ extrinsics jig and richer per-frame capture).
   "fit": { "degree": 2, "n_points": n, "loo_avg_px": n, "loo_max_px": n } }
 ```
 
-`calibration_target` is the on-screen dot the user looked at: `"bullseye"` or
-`"dot"`, sizes in screen px. Sessions without the field used the plain 40 px dot.
+`calibration_target` is the on-screen target the user looked at, sizes in screen px.
+Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a plain
+40 px dot.
 
 ### `labels.csv` — per-sample ground truth
 Columns (see `LABELS_CSV_HEADER` in `calibration/persistence.py`):

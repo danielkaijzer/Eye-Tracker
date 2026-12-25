@@ -21,7 +21,6 @@ from scripts.eyetracker.config import (
     CALIB_TARGET_CENTER_RADIUS_PX,
     CALIB_TARGET_CROSS_PX,
     CALIB_TARGET_RADIUS_PX,
-    CALIB_TARGET_STYLE,
 )
 from scripts.eyetracker.display.base import CalibrationOverlay
 from scripts.eyetracker.scene.aruco_dict import generate_marker_png
@@ -51,7 +50,6 @@ class TkCalibrationOverlay(CalibrationOverlay):
         # when full white blooms on the scene cam. Session-only (resets to
         # the config default on restart).
         self.marker_white_level = ARUCO_WHITE_LEVEL
-        self.target_style = CALIB_TARGET_STYLE
         # Camera preview ('p'): frames stamped by the App while enabled.
         # _preview_photos holds this frame's PhotoImages — Tk only keeps a
         # weak handle, so dropping the Python reference blanks the canvas.
@@ -254,12 +252,10 @@ class TkCalibrationOverlay(CalibrationOverlay):
                              format="PPM")
 
     def _draw_target(self, x: int, y: int) -> None:
-        """The fixation target at the active point (config.CALIB_TARGET_*)."""
+        """The bullseye at the active point (config.CALIB_TARGET_*)."""
         canvas = self._canvas
         r = CALIB_TARGET_RADIUS_PX
         canvas.create_oval(x - r, y - r, x + r, y + r, fill="red", outline="")
-        if self.target_style != "bullseye":
-            return
         w = CALIB_TARGET_CROSS_PX
         canvas.create_line(x - r, y, x + r, y, fill="black", width=w)
         canvas.create_line(x, y - r, x, y + r, fill="black", width=w)
@@ -366,19 +362,6 @@ class TkCalibrationOverlay(CalibrationOverlay):
             self.preview_scene = None
             self.preview_eye = None
             self._preview_photos = []
-
-    def toggle_target_style(self) -> None:
-        """Switch the active target between "bullseye" and "dot" ('t')."""
-        self.target_style = "dot" if self.target_style == "bullseye" else "bullseye"
-        print(f"[target] calibration target: {self.target_style}")
-
-    def target_info(self) -> dict:
-        info = {"style": self.target_style,
-                "diameter_px": 2 * CALIB_TARGET_RADIUS_PX}
-        if self.target_style == "bullseye":
-            info["cross_px"] = CALIB_TARGET_CROSS_PX
-            info["center_diameter_px"] = 2 * CALIB_TARGET_CENTER_RADIUS_PX
-        return info
 
     def nudge_marker_white(self, direction: int) -> None:
         """Adjust the displayed white level of the markers + quiet zones by

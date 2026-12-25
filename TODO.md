@@ -14,10 +14,9 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Compare bullseye vs plain dot on the rig (`bullseye-calibration-target`)
-2. Pin the eye cam mode (Capture architecture)
-3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-4. Record the rig calibration in session `metadata.json`, then polish data collection
+1. Pin the eye cam mode (Capture architecture)
+2. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+3. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
@@ -88,9 +87,6 @@ Plan and sync options: `docs/click_intent_timing.md`.
 Remaining error is physical (depth parallax + headset slip), not the
 calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 
-- [ ] Bullseye target (`bullseye-calibration-target`): alternate ~3 quick
-      calibrations each with bullseye and dot ('t'), same lighting and a snug
-      headset, and compare LOO. One run each isn't enough (LOO swings >10 px).
 - [ ] Check the scene lens correction against a ChArUco board that fills the
       scene image; the ArUco markers alone were inconclusive. Also make the
       intrinsics loader check the file's image size against the capture size.
@@ -124,7 +120,9 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
       correct gaze for a given depth (needs a runtime depth source: assumed,
       scene depth, or vergence from a second eye cam)
 - [ ] Slip robustness: reintroduce the glint as a pupil-CR reference, or a
-      quick 1-point drift correction before each use
+      quick 1-point drift correction before each use. The latter looks worthwhile:
+      removing the overall shift between back-to-back runs cut error from ~26 to
+      ~15 px (best case, 2026-12-25).
 
 ## Housekeeping
 

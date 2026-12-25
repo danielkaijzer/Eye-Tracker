@@ -127,8 +127,6 @@ class App:
               "calibration")
         print("Eye exposure (locked; not during calibration): 'e' = re-settle "
               "to target, ',' / '.' = darker / brighter")
-        print("Calibration target: 't' = switch bullseye / plain dot (not during "
-              "calibration)")
         print("During calibration: Esc = abort the current point and retry, "
               "'p' = camera preview, '-' / '=' = marker brightness")
 
@@ -383,12 +381,6 @@ class App:
         elif key == 'p':
             if self.routine.is_active:
                 self.overlay.toggle_preview()
-        elif key == 't':
-            # One target per session: it's recorded in metadata.json.
-            if self.routine.is_active:
-                print("[target] can't switch targets during calibration")
-            else:
-                self.overlay.toggle_target_style()
         elif key in ('e', ',', '.'):
             if self.routine.is_active:
                 # One session, one exposure: it's recorded per session and
@@ -448,7 +440,6 @@ class App:
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
         self.routine = routine
-        self.routine.target_info = self.overlay.target_info()
         sw, sh = self.overlay.open()
         self.target_mapper.set_screen_size(sw, sh)
         if self.scene_cam is not None:
