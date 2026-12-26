@@ -138,7 +138,7 @@ def load_calibration(mapper: GazeMapper) -> Optional[LoadedCalibration]:
                              screen_size=screen_size)
 
 
-def _scene_intrinsics_snapshot() -> Optional[dict]:
+def scene_intrinsics_snapshot() -> Optional[dict]:
     """Inline copy of the current scene-cam intrinsics, or None if not yet
     calibrated. Denormalized into each session so it stays interpretable even
     if the central intrinsics file later changes."""
@@ -208,7 +208,7 @@ def write_session_metadata(session_dir: str,
         },
         "superseded_fixation_ids": list(snapshot.superseded_fixation_ids),
         "rig_calibration_id": None,
-        "intrinsics": {"eye": None, "scene": _scene_intrinsics_snapshot()},
+        "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
         "extrinsics": None,
         "fit": None if report is None else {
             "degree": int(degree),

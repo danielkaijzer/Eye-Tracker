@@ -59,13 +59,20 @@ def load_session(session_dir: str) -> Tuple[Optional[dict], pd.DataFrame]:
 class Recording:
     """A full-rate recording (recording.py). `frames["eye"]` / `["scene"]` are
     the per-frame tables; read(stream, i) decodes frame i. `target` is the
-    moving dot's per-draw log (moving_target.py), or None."""
+    moving dot's per-draw log (moving_target.py), or None;
+    `labels` the per-eye-frame gaze labels (extras/label_recording.py), or None."""
 
     def __init__(self, session_dir: str):
         with open(os.path.join(session_dir, "metadata.json")) as f:
             self.metadata = json.load(f)
         path = os.path.join(session_dir, "target.csv")
         self.target = pd.read_csv(path) if os.path.exists(path) else None
+        path = os.path.join(session_dir, "gaze_labels.csv")
+        self.labels = (pd.read_csv(path, keep_default_na=False,
+                                   na_values={"scene_x": "", "scene_y": "",
+                                              "pupil_x": "", "pupil_y": "",
+                                              "fit_error_px": ""})
+                       if os.path.exists(path) else None)
         self.frames = {}
         self._data = {}
         for name in self.metadata["flip_vertical"]:

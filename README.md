@@ -91,6 +91,7 @@ scripts/extras/             # Standalone utilities
     calibrate_extrinsics.py         # Eye↔scene transform from the calibration jig (hand-eye solve)
     generate_charuco_board.py       # Screen board PNG for the above; printable jig boards (PDF)
     charuco_boards.py               # Board specs shared by the generator and calibration scripts
+    label_recording.py              # Gaze labels + unusable-frame flags for moving-target recordings
     measure_gaze_accuracy.py        # Accuracy binned by eccentricity; held-out validation sessions
 
 docs/                       # Implementation notes, citations, architecture

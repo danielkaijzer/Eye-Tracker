@@ -18,6 +18,7 @@ import time
 from typing import Callable, Dict, Optional
 
 from scripts.eyetracker.calibration.paths import recordings_root
+from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
 
 FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts"]
 
@@ -154,6 +155,7 @@ class StreamRecorder:
             "cameras_at_stop": None,
             "flip_vertical": {n: c.settings.flip_vertical
                               for n, c in self._cameras.items()},
+            "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
             "streams": None,
         }
         self._save_meta()
