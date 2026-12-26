@@ -23,7 +23,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   moved in between), error went from 126 px to 22 px; a fresh 9-point fit scores
   19.5 px LOO. Shift the pupil input, not the gaze output (33 px). Over larger
   changes (September vs December) it only gets to ~41 px. Live, once: 102 px → 29 px
-  after two recenters.
+  after two recenters. Live again: 96 → 24 → 17 px, as good as a fresh fit, so
+  recenter twice. Untested after taking the headset off and on, where the old fit
+  can be >1000 px off: do a full calibration then.
   → `gaze/polynomial.py` (`recenter`)
 - 2026-12-25 · Quick-calibration LOO swings a lot on the same rig and day
   (13.9-26.7 px over 12 runs), so one run per setting can't show an improvement.
