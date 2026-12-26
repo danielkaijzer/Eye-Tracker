@@ -198,7 +198,7 @@ def _run_video(path: str) -> None:
             if sample is not None and conf_gate.accept(sample.confidence):
                 accepted = jump_gate.accept(sample.center)
                 if accepted is not None:
-                    cv2.circle(frame, sample.center, 4, (0, 255, 0), -1)
+                    cv2.circle(frame, sample.center_px, 4, (0, 255, 0), -1)
                     if sample.ellipse is not None:
                         cv2.ellipse(frame, sample.ellipse, (20, 255, 255), 2)
             display.show_eye(frame)

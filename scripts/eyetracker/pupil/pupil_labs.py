@@ -48,12 +48,11 @@ class PupilLabsDetector(PupilDetector):
         angle = ell["angle"]
         # A poor/degenerate fit can return confidence > 0 with non-finite ellipse
         # params. Treat that as no detection rather than letting NaN propagate
-        # into int(round(...)) here (ValueError) or cv2.ellipse downstream.
+        # into the gaze mapping or cv2 drawing downstream.
         if not all(np.isfinite(v) for v in (cx, cy, axes[0], axes[1], angle)):
             return None
-        center_int = (int(round(cx)), int(round(cy)))
         ellipse_tuple = ((cx, cy), axes, angle)
-        return PupilSample(center=center_int, ellipse=ellipse_tuple, confidence=conf)
+        return PupilSample(center=(float(cx), float(cy)), ellipse=ellipse_tuple, confidence=conf)
 
     def reset(self) -> None:
         """Discard the 3D eye-sphere model so the next detect() rebuilds it.

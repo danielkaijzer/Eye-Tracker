@@ -71,6 +71,10 @@ Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a pla
 (one point, used to adjust the live calibration; `fit` is null for the last two).
 
 ### `labels.csv` — per-sample ground truth
+`pupil_x` / `pupil_y` are sub-pixel, in the 640x480 eye image. Sessions up to
+2026-12-25 18:59 stored them rounded to whole pixels, which adds error (one pupil px
+is ~18 scene px of gaze); the saved eye images can be re-detected to recover it.
+
 Columns (see `LABELS_CSV_HEADER` in `calibration/persistence.py`):
 `image_path, fixation_id, x_screen, y_screen, pupil_x, pupil_y, confidence,
 timestamp, scene_target_x, scene_target_y, eye_frame_ts, scene_frame_ts`. Appended row-by-row during capture so a

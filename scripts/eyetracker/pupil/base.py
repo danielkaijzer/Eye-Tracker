@@ -15,12 +15,18 @@ import numpy as np
 class PupilSample:
     """One pupil-detection result.
 
-    center is rounded ints suitable for cv2 drawing; ellipse is the
-    ((cx, cy), (axes_minor, axes_major), angle_deg) tuple cv2.ellipse expects.
+    center is sub-pixel: one pupil px is ~18 scene px of gaze on the rig, so
+    rounding it costs accuracy. Use center_px for cv2 drawing only. ellipse is
+    the ((cx, cy), (axes_minor, axes_major), angle_deg) tuple cv2.ellipse expects.
     """
-    center: Tuple[int, int]
+    center: Tuple[float, float]
     ellipse: Tuple
     confidence: float
+
+    @property
+    def center_px(self) -> Tuple[int, int]:
+        """center rounded to whole pixels, for drawing."""
+        return int(round(self.center[0])), int(round(self.center[1]))
 
 
 class PupilDetector(ABC):
