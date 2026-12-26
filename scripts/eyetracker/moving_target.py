@@ -6,7 +6,8 @@ loop is doing, on the same monotonic clock as the frame timestamps:
     python -m scripts.eyetracker.moving_target <recording session dir>
 
 The App starts it, sends one status line per loop on stdin ("ok", or what's
-wrong), and stops the recording when it exits. A closed stdin ends the run, so
+wrong), and stops the recording when it exits. The status only holds back the
+start: warnings during the run would pull the eyes off the dot. A closed stdin ends the run, so
 it can't outlive the App. Writes target.csv (one row per draw) and target.json
 (seed, screen, markers, path); see docs/dataset_format.md.
 """
@@ -175,7 +176,7 @@ def run(session_dir: str, seed: int, duration: float, white: int) -> bool:
             while t >= path[i].t0 + path[i].duration:
                 i += 1
             x, y = (round(v) for v in path[i].at(t))
-            win.move_target(x, y, warn=status.text != "ok")
+            win.move_target(x, y)
             log.writerow([f"{time.monotonic():.6f}", x, y, path[i].kind, i])
             next_draw = max(next_draw + 1 / TARGET_DRAW_HZ, time.monotonic())
             time.sleep(max(0.0, next_draw - time.monotonic()))
