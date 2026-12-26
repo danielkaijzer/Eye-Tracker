@@ -60,6 +60,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · Eye cam pinned to 640x480 MJPG at 120 fps (sampling rate over
+  resolution, for the CNN). Measured 120.6 fps with no gaps next to the 1080p scene
+  cam. Framing matches the old 100 fps default within 0.5 px, so older sessions stay
+  comparable. 1280x800 only adds width: its center 4:3 crop is the 640x480 view.
+  → `config.py` (`EYE_CAM_FPS`)
 - 2026-12-25 · The scene cam's rolling shutter takes ~25 ms top to bottom, and the
   eye - scene timestamp offset depends on eye exposure (~0 ms at 1 ms, 4.4 ms at
   8 ms). Correct for both when pairing by light. → `docs/timestamping.md`
@@ -68,7 +73,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   (headset fit, LED aim or ambient IR). It's recorded per session.
 - 2026-09-24 · The app center-crops eye frames to 4:3 and resizes them to 640x480
   before pupil detection, so pupil coordinates and saved eye images are 640x480 in
-  any mode. But the eye cam's native mode isn't requested (driver default), and
+  any mode. (The native mode is pinned since 2026-12-25.)
   `EYE_CAM_FOV_DEG` (80°) is the old Sonix lens; it feeds pye3d's focal length and
   `metadata.json`. → `config.py`, `TODO.md`
 - 2026-09-24 · Eye cam illumination: one hand-soldered IR LED above the lens

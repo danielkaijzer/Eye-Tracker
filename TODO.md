@@ -14,8 +14,8 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Quick calibration with the sub-pixel pupil center, then merge (`subpixel-pupil`)
-2. Pin the eye cam mode (Capture architecture)
+1. Quick calibration at 120 fps, then merge (`pin-eye-mode`)
+2. Full-rate stream recorder + moving-target sessions for CNN data (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 
@@ -46,22 +46,17 @@ Plan and sync options: `docs/click_intent_timing.md`.
       PNG saving. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
-- [ ] Pin the eye cam mode to 640x480 MJPG at 120 fps, the highest rate (decided
-      2026-12-25: for the CNN, sampling rate matters more than resolution). Request
-      it in `_eye_cam_settings()`, which today takes the driver default (640x480 at
-      100 fps), and warn if the camera doesn't deliver it. 121 fps was measured
-      alongside the 1080p scene. Exposure must stay under 8.3 ms. Drop
-      `HIGH_FPS_MODE` (320x240). The app loop only processes ~30 eye frames/s, so
-      using the full rate also needs the decoupled loop / stream recorder.
+- [ ] Pin the eye cam mode (`pin-eye-mode`): 640x480 MJPG at 120 fps. Done on the
+      branch; needs one live calibration.
 - [ ] Then use the measured eye focal length (fx in `eye_intrinsics.json`) for
       pye3d and `metadata.json` instead of `EYE_CAM_FOV_DEG` (80°, the old Sonix
       lens)
 
 ## Timestamping + sync
 
-- [ ] Flash test at 3-4 ms eye exposure. The App has settled anywhere from 0.9
-      to 3.7 ms, and the eye - scene offset is only measured at 1 and 8 ms
-      (`docs/timestamping.md`).
+- [ ] Flash test at 120 fps, at ~1, 3-4 and 8 ms eye exposure. The eye - scene offset
+      was measured at 100 fps and at 1 and 8 ms only; the App settles anywhere from
+      0.9 to 3.7 ms, and the new mode may shift the offset (`docs/timestamping.md`).
 - [ ] LED flash test seen by BOTH cams (GPIO, host-timestamped): checks whether
       averaging on and off edges is right (they disagree by 10-14 ms at 1 ms
       exposure) and pins down the scene readout time (21-27 ms)
@@ -79,7 +74,7 @@ Plan and sync options: `docs/click_intent_timing.md`.
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
 - [ ] Record the full eye + scene streams with timestamps (not just
-      calibration samples): a recorder on the `cameras/` grabber threads that
+      calibration samples), every eye frame at 120 fps: a recorder on the `cameras/` grabber threads that
       logs per-frame ts (the old eye-only MP4 `record.py` was removed)
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps
 - [ ] Multi-machine / other devices (EEG etc.): LSL on top of these timestamps.
@@ -105,8 +100,8 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
         corners let it be backfilled for every session once intrinsics exist.
       - Per sample, not per fixation, so head motion during capture shows up
       - Update `docs/dataset_format.md` + a test
-- [ ] Eye↔scene extrinsics on the rig. Pin the eye mode first (Capture architecture):
-      eye intrinsics only hold for one native mode + crop. Laser-print the
+- [ ] Eye↔scene extrinsics on the rig, once `pin-eye-mode` is merged: eye intrinsics
+      only hold for one native mode + crop. Laser-print the
       `tiny` board for the eye side (sized for eye distance, no refocus) and
       pick a scene-side size, paste them on the jig, then run
       `calibrate_eye_intrinsics.py` and `calibrate_extrinsics.py`

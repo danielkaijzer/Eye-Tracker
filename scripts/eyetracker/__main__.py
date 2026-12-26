@@ -18,7 +18,7 @@ from scripts.eyetracker.calibration.collector import SampleCollector
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
 from scripts.eyetracker.calibration.targets import CenterPattern, GridPattern
 from scripts.eyetracker.cameras.discovery import detect_cameras, eye_first, pick_scene_index
-from scripts.eyetracker.cameras.opencv_source import CameraSettings, OpenCVCamera
+from scripts.eyetracker.cameras.opencv_source import IS_LINUX, CameraSettings, OpenCVCamera
 from scripts.eyetracker.config import (
     GAZE_BETA,
     GAZE_D_CUTOFF,
@@ -48,7 +48,8 @@ from scripts.eyetracker.config import (
     EYE_CAM_FLIP_VERTICAL,
     EYE_EXPOSURE,
     EYE_CAM_FOCAL_LENGTH_PX,
-    HIGH_FPS_MODE,
+    EYE_CAM_FPS,
+    EYE_CAM_RESOLUTION,
     PUPIL_BUFFER_SIZE,
     PUPIL_JUMP_THRESH,
     SCENE_EXPOSURE,
@@ -69,12 +70,11 @@ from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 def _eye_cam_settings() -> CameraSettings:
     # uvc_id enables the exposure controller, which opens the cam in manual
     # exposure (see config.EYE_EXPOSURE).
-    if HIGH_FPS_MODE:
-        return CameraSettings(request_width=320, request_height=240,
-                              request_fps=120, flip_vertical=EYE_CAM_FLIP_VERTICAL,
-                              uvc_id=EYE_UVC_ID, exposure=EYE_EXPOSURE)
+    width, height = EYE_CAM_RESOLUTION
+    mode = (dict(request_width=width, request_height=height, request_fps=EYE_CAM_FPS)
+            if IS_LINUX else {})
     return CameraSettings(flip_vertical=EYE_CAM_FLIP_VERTICAL,
-                          uvc_id=EYE_UVC_ID, exposure=EYE_EXPOSURE)
+                          uvc_id=EYE_UVC_ID, exposure=EYE_EXPOSURE, **mode)
 
 
 def _scene_cam_settings() -> CameraSettings:

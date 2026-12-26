@@ -24,8 +24,9 @@ last_timestamp_source says which ("uvc_pts", "v4l2_buffer", "grab_time").
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Deque, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -79,6 +80,9 @@ class OpenCVCamera(CameraSource):
         self.last_timestamp_source: Optional[str] = None
         self._timestamper: Optional[UvcTimestamper] = None
         self._read_seq = 0
+        # Recent frame timestamps, for the delivered frame rate.
+        self._recent_ts: Deque[float] = deque(maxlen=241)
+        self._pixel_format: Optional[str] = None
         self._running = False
         self._thread: Optional[threading.Thread] = None
         # Exposure controller (uvc-util / v4l2-ctl), set in open() when a
@@ -108,12 +112,39 @@ class OpenCVCamera(CameraSource):
         self.width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         self.height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         if IS_LINUX:
+            self._check_mode()
             self._timestamper = self._start_timestamper()
         self._running = True
         self._thread = threading.Thread(target=self._grab_loop, daemon=True,
                                         name=f"cam{self.index}-grab")
         self._thread.start()
         return True
+
+    def _check_mode(self) -> None:
+        """Warn if the driver settled on another mode than the one requested
+        (V4L2 silently picks the nearest)."""
+        s = self.settings
+        code = int(self._cap.get(cv2.CAP_PROP_FOURCC)) & 0xFFFFFFFF
+        self._pixel_format = code.to_bytes(4, "little").decode("ascii", "replace")
+        fps = self._cap.get(cv2.CAP_PROP_FPS)
+        wrong = [f"{name} {got:g} (wanted {want})" for name, got, want in (
+                     ("width", self.width, s.request_width),
+                     ("height", self.height, s.request_height),
+                     ("fps", fps, s.request_fps))
+                 if want is not None and abs(got - want) > 0.5]
+        if self._pixel_format != "MJPG":
+            wrong.append(f"format {self._pixel_format} (wanted MJPG)")
+        if wrong:
+            print(f"[camera] WARNING: cam {self.index} is not in the requested "
+                  f"mode: {', '.join(wrong)}. Sessions may not be comparable.")
+
+    def capture_mode(self) -> dict:
+        with self._cond:
+            ts = list(self._recent_ts)
+        span = ts[-1] - ts[0] if len(ts) > 1 else 0.0
+        return {"native_width": self.width, "native_height": self.height,
+                "pixel_format": self._pixel_format,
+                "fps": round((len(ts) - 1) / span, 1) if span > 0 else None}
 
     def _grab_loop(self) -> None:
         while self._running:
@@ -135,6 +166,8 @@ class OpenCVCamera(CameraSource):
             with self._cond:
                 self._frame = frame if ret else None
                 self._frame_ts = ts
+                if ts is not None:
+                    self._recent_ts.append(ts)
                 self._frame_ts_source = source
                 self._seq += 1
                 self._cond.notify_all()

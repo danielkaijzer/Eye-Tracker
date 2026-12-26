@@ -110,6 +110,9 @@ flashes each, scene exposure 33.2 ms, corrected to the scene image's middle row:
   27 ms off, scene 10 ms on / 24 ms off. This is the figure to use when
   relating frames to stimulus times logged the same way, such as dot onsets.
 
+**All runs above were at 100 fps.** The eye cam runs at 120 fps since 2026-12-25,
+which may change its readout and encoding delay, so the offset needs remeasuring.
+
 The offset depends on exposure settings. Rerun the test if you change them,
 or if you change cameras. A PTS taken after readout should move by half of any
 exposure change relative to mid-exposure: 3.5 ms from 1 to 8 ms. We measured

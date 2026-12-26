@@ -49,6 +49,11 @@ class CameraSource(ABC):
         (rate, residual), or None if the source has none."""
         return None
 
+    def capture_mode(self) -> dict:
+        """Native capture mode for session metadata: native_width/height,
+        pixel_format, and fps (measured from recent frames, or None)."""
+        return {}
+
     # Direct exposure access, in UVC exposure_time_absolute units (100 us).
     def exposure_value(self) -> Optional[int]:
         """Current manual exposure, or None if not controllable/unknown."""
