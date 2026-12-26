@@ -76,6 +76,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   it never saw, is off by 181 px median (~5.5°); always guessing the average gaze gives
   354 px. 7,167 samples, 11 sittings, 5 folds. With its own calibration the same
   polynomial gets ~13-23 px. → `gaze_dataset.py`
+- 2026-12-25 · Full CNN run (160x120 images, 40 epochs, RTX 2070 Super, ~2 min): 62 px
+  median (~1.9°) on sittings it never saw, vs 181 for the polynomial, and better in all
+  5 folds. Repeats with 3 seeds: 55-63; 90th percentile 159-190. By source:
+  moving-target 44-48 px, calibrations 71-78. Weakest are sittings 0 and 5 (110-159 px),
+  where predictions sit 44-121 px to one side on average, so a one-point recenter may
+  help (untested). One person. → `extras/train_gaze_cnn.py`
 - 2026-12-25 · A first small CNN already beats that without calibrating. Three quick
   tries (80x60 images, 6-7 epochs), median px on unseen sittings, CNN vs polynomial:
   52 vs 109 and 93 vs 153 (moving-target only), 55 vs 271 (calibrations). Not all from
