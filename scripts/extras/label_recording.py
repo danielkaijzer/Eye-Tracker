@@ -28,6 +28,7 @@ import pandas as pd
 
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.dataset import Recording, session_dirs
+from scripts.eyetracker.pupil.pupil_labs import make_detector_2d
 from scripts.eyetracker.scene.aruco_dict import detect_markers
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
@@ -39,10 +40,9 @@ OFF_TARGET_PX = 100         # ~3 degrees; the fit itself is good to ~0.5
 
 
 def _detect_pupils(args) -> list:
-    from pupil_detectors import Detector2D
     session, frames = args
     cv2.setNumThreads(1)
-    rec, det, out = Recording(session), Detector2D(), []
+    rec, det, out = Recording(session), make_detector_2d(), []
     for i in frames:
         img = rec.read("eye", i, gray=True)
         r = det.detect(np.ascontiguousarray(img)) if img is not None else None
