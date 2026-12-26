@@ -14,8 +14,8 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Record ~1 min with the headset on, then merge (`stream-recorder`)
-2. Moving-target recording sessions for CNN data (Timestamping)
+1. Moving-target recording sessions for CNN data (Timestamping)
+2. Log mouse clicks during recordings (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 
@@ -71,15 +71,12 @@ Plan and sync options: `docs/click_intent_timing.md`.
       (`CAP_PROP_CONVERT_RGB=0` + `cv2.imdecode`) only catches truncation;
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
-- [ ] Full-rate recorder (`stream-recorder`, key `w`): done on the branch; needs one
-      recording with the headset on.
 - [ ] Moving-target recording: a dot that moves smoothly and jumps, over a
       recording, with its position logged per screen refresh on the host clock.
       ArUco markers stay up so gaze labels come from the scene frames. Eyes lag a
       moving dot, and jumps have a reaction time: label with care.
-- [ ] Storage: ~15 GB/h for both cameras. Decide where recordings live long term
-      (external drive + a second copy). Dropping or shrinking scene frames, or
-      video-compressing them, saves most; test on eye video before compressing it.
+- [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
+      recordings (plus a second copy); `data/recordings` can be a symlink.
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps
 - [ ] Multi-machine / other devices (EEG etc.): LSL on top of these timestamps.
       Not needed on one host.
