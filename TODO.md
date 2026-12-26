@@ -18,7 +18,7 @@ In order; details in the items below. Update this list at every milestone.
 2. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
-5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
+5. Train the gaze CNN on Windows (`docs/training.md`), again as recordings are added
 
 ## Linux port
 
@@ -32,8 +32,9 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Set up PyTorch: on the Jetson (needs NVIDIA's build) or another machine
-- [ ] First model, on `gaze_dataset.sitting_folds`. To beat: 181 px median (findings)
+- [ ] Full training run on the Windows PC (RTX 2070 Super), steps in `docs/training.md`.
+      To beat: 181 px median. Quick tries got 52-93 px (findings).
+- [ ] Run the trained model live in the App next to the polynomial
 
 ## Click-intent data
 

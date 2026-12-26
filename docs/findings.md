@@ -76,6 +76,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   it never saw, is off by 181 px median (~5.5°); always guessing the average gaze gives
   354 px. 7,167 samples, 11 sittings, 5 folds. With its own calibration the same
   polynomial gets ~13-23 px. → `gaze_dataset.py`
+- 2026-12-25 · A first small CNN already beats that without calibrating. Three quick
+  tries (80x60 images, 6-7 epochs), median px on unseen sittings, CNN vs polynomial:
+  52 vs 109 and 93 vs 153 (moving-target only), 55 vs 271 (calibrations). Not all from
+  the dots' fixed places: on the moving-target sittings, predicted and true gaze
+  correlate 0.95-0.99. One person, two days. → `extras/train_gaze_cnn.py`
 - 2026-12-25 · Gaze labels from a moving-target run match the dot seen in the scene
   video: median 1.1 px off at rest, 5.7 px gliding (the seen dot trails by ~32 ms:
   display lag plus scene exposure and readout, so not all of it is label error).
