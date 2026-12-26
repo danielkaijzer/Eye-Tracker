@@ -80,8 +80,24 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   median (~1.9°) on sittings it never saw, vs 181 for the polynomial, and better in all
   5 folds. Repeats with 3 seeds: 55-63; 90th percentile 159-190. By source:
   moving-target 44-48 px, calibrations 71-78. Weakest are sittings 0 and 5 (110-159 px),
-  where predictions sit 44-121 px to one side on average, so a one-point recenter may
-  help (untested). One person. → `extras/train_gaze_cnn.py`
+  where predictions sit 44-121 px to one side on average; a one-point recenter removes
+  part of that (next entry). One person. → `extras/train_gaze_cnn.py`
+- 2026-12-25 · A one-point recenter helps the CNN on unseen sittings: worth adding to the
+  `o` key. Simulated on held-out predictions: the median error at one point near the
+  middle is subtracted from the rest of the session (32 sessions, ranges over 3 training
+  seeds). Median 55-63 → 44-48 px, 90th percentile 157-193 → 120-137; 24-29 of the 32
+  sessions improve. Sitting 0: 128-164 → 95-110; sitting 5: 113-129 → 66-72, so a large
+  part of their error isn't a constant offset.
+  - Close to the limit: removing each session's own median error gives 40-41 px.
+  - The point must be near the middle: points in the outer half give no gain on average
+    (75-88 → 82-90).
+  - It can hurt slightly where the CNN was already good: one session of sitting 2 got
+    ~10 px worse with every seed, one of sitting 8 ~6 px. Sitting 1's 90th percentile
+    rose (61-75 → 83-128).
+  - Recenter every session. An earlier session's offset helped within 5 min (57-69 →
+    47 px, mostly sitting 4); after that it depended on the training seed.
+  - The polynomial gains more (176 → 104 px) but stays about twice as far off.
+  → `extras/simulate_recenter.py`
 - 2026-12-25 · A first small CNN already beats that without calibrating. Three quick
   tries (80x60 images, 6-7 epochs), median px on unseen sittings, CNN vs polynomial:
   52 vs 109 and 93 vs 153 (moving-target only), 55 vs 271 (calibrations). Not all from
