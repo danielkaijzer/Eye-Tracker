@@ -112,6 +112,9 @@ flashes each, scene exposure 33.2 ms, corrected to the scene image's middle row:
 
 **All runs above were at 100 fps.** The eye cam runs at 120 fps since 2026-12-25,
 which may change its readout and encoding delay, so the offset needs remeasuring.
+They were also at 33.2 ms scene exposure; it's 10 ms since 2026-12-25. If the scene
+stamp also follows readout, that moves eye - scene by about 12 ms, so don't use the
+table for newer sessions. The exposure is in each session's `metadata.json`.
 
 The offset depends on exposure settings. Rerun the test if you change them,
 or if you change cameras. A PTS taken after readout should move by half of any

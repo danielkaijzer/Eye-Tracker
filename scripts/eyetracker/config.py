@@ -78,10 +78,11 @@ SCENE_REQUEST_HEIGHT = 1080
 # USB vendor:product of the scene cam (Realtek OV5640): picks it on Linux and
 # selects it for exposure control. The scene cam is manual-only and
 # `exposure-time-abs` genuinely drives sensor integration time (range 1-10000).
-# SCENE_EXPOSURE is the initial value applied at startup; None leaves the
-# device default.
+# SCENE_EXPOSURE is the initial value applied at startup, in 100 us units; None
+# leaves the device default (332). Short, because head motion blurs the screen
+# markers away. 10 ms is one refresh of the 100 Hz monitor.
 SCENE_UVC_ID = "0x0bda:0xd565"
-SCENE_EXPOSURE = None
+SCENE_EXPOSURE = 100
 
 
 # ---- Exposure controls -------------------------------------------------------
@@ -241,6 +242,6 @@ ARUCO_WHITE_MIN = 60
 # Same corner order, other ids. Smaller is less in the way but lost sooner to motion
 # blur than 72 px (docs/findings.md, Cameras).
 CORNER_MARKER_IDS = (4, 5, 6, 7)
-CORNER_MARKER_PX = 48               # 8 px per cell
-CORNER_MARKER_ZONE_PX = 56
+CORNER_MARKER_PX = 72               # 12 px per cell
+CORNER_MARKER_ZONE_PX = 84
 CORNER_CHECK_S = 0.4                # how often to look for them during a recording

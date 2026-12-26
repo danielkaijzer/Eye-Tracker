@@ -7,10 +7,10 @@ has no Tk loop outside calibration:
 
     python -m scripts.eyetracker.corner_markers <recording session dir>
 
-The App sends the corners the scene camera can't see on stdin ("TL TR", or an
-empty line). If any stay lost for a while, a line at the top of the screen says
-which, and which way to move the head. It draws the eyes, so when it was shown is
-logged in hints.csv. Also writes markers.json. Closes when stdin does, so it
+The App sends the corners outside the scene image on stdin ("TL TR", an empty
+line for none, "?" if it found no marker at all). If any stay out for a while, a
+line at the top of the screen says which, and which way to move the head. It draws
+the eyes, so when it was shown is logged in hints.csv. Also writes markers.json. Closes when stdin does, so it
 can't outlive the App.
 The ids differ from the calibration markers', which can be on screen too.
 """
@@ -24,7 +24,7 @@ import sys
 import threading
 import time
 import tkinter as tk
-from typing import Iterable
+from typing import Dict, Iterable, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -45,41 +45,105 @@ _CORNER_NAMES = {"TL": "top left", "TR": "top right",
                  "BR": "bottom right", "BL": "bottom left"}
 HINT_AFTER_S = 1.5      # ignore glances away
 HINT_CLEAR_S = 0.4
+HINT_SETTLE_S = 0.8     # a different text must be steady this long
+HINT_HOLD_S = 2.0       # and the old one readable this long
+HINT_NONE_FOUND_S = 3.0
+NONE_FOUND = "?"
+NONE_FOUND_TEXT = "Scene camera can't find the screen"
 HINTS_CSV_HEADER = ["ts", "text"]
 
 _SHAPE_INPUT = 2
 
 
-def hint_text(missing: Iterable[str]) -> str:
-    """What to tell the user about the corners the scene camera can't see."""
-    missing = [c for c in CORNERS if c in set(missing)]
-    if not missing:
+def corners_out_of_view(found: Dict[int, np.ndarray], layout: Dict,
+                        image_size: Tuple[int, int]) -> Optional[List[str]]:
+    """The corners outside the scene image, going by where the found markers
+    put the screen. One that should be in view but wasn't found (blurred,
+    covered) isn't listed. None if no marker was found, so nobody knows.
+
+    found: marker id -> its 4 corners in the scene image. layout: markers.json.
+    image_size: scene (width, height)."""
+    half = layout["marker_px"] / 2
+    square = np.float32([[-half, -half], [half, -half], [half, half], [-half, half]])
+    screen = {int(i): square + np.float32(c)
+              for i, c in layout["marker_centers"].items()}
+    found = {i: c for i, c in found.items() if i in screen}
+    if not found:
+        return None
+    src = np.concatenate([screen[i] for i in found])
+    dst = np.float32(np.concatenate([found[i] for i in found]))
+    if len(found) > 1:
+        H, _ = cv2.findHomography(src, dst)
+    else:       # perspective from one small square is mostly noise
+        A, _ = cv2.estimateAffine2D(src, dst)
+        H = None if A is None else np.vstack([A, [0, 0, 1]])
+    if H is None:
+        return None
+    out = []
+    for name, i in zip(CORNERS, CORNER_MARKER_IDS):
+        if i not in found:
+            p = cv2.perspectiveTransform(screen[i][None], H)[0]
+            if (p < 0).any() or (p >= image_size).any():
+                out.append(name)
+    return out
+
+
+def hint_text(out_of_view: Iterable[str]) -> str:
+    """What to tell the user about the corners outside the scene image."""
+    out = [c for c in CORNERS if c in set(out_of_view)]
+    if not out:
         return ""
-    if len(missing) == 4:
-        return "Scene camera can't see the screen"
-    turns = [word for side, word in (("T", "up"), ("B", "down"), ("L", "left"),
-                                     ("R", "right"))
-             if all(side in c for c in missing)]
-    lost = "Marker lost: " + ", ".join(_CORNER_NAMES[c] for c in missing)
+    if len(out) == 1:
+        sides = out[0]
+    else:           # sides with both corners out, unless the opposite one is too
+        sides = [s for s, opposite in ("TB", "BT", "LR", "RL")
+                 if sum(s in c for c in out) == 2
+                 and sum(opposite in c for c in out) < 2]
+    turns = [{"T": "up", "B": "down", "L": "left", "R": "right"}[s] for s in sides]
+    lost = "Out of view: " + ", ".join(_CORNER_NAMES[c] for c in out)
     return lost + (f". Turn head {' and '.join(turns)}" if turns else "")
 
 
 class HintTimer:
-    """Turns the raw per-check hint into a steady one: shown after it has been
-    needed for HINT_AFTER_S, cleared after HINT_CLEAR_S without need."""
+    """Turns the per-check hint into a steady one."""
 
     def __init__(self):
         self.shown = ""
-        self._changed_at = None
+        self._shown_at = 0.0
+        self._known = ""                # last hint from a check that found markers
+        self._known_at = None
+        self._wanted = ""
+        self._wanted_at = 0.0           # wanted exactly this text since
+        self._needed_at = None          # wanted some text since
 
-    def update(self, wanted: str, now: float) -> str:
-        if bool(wanted) == bool(self.shown):
-            self._changed_at = None
-            self.shown = wanted         # corners changed: just update the text
-        elif self._changed_at is None:
-            self._changed_at = now
-        elif now - self._changed_at >= (HINT_AFTER_S if wanted else HINT_CLEAR_S):
-            self.shown, self._changed_at = wanted, None
+    def update(self, hint: Optional[str], now: float) -> str:
+        """hint: from hint_text, or None if no marker was found. That's often
+        just motion blur, so the last known hint stands in for a while."""
+        if self._known_at is None:
+            self._known_at = now
+        if hint is not None:
+            self._known, self._known_at = hint, now
+        elif now - self._known_at >= HINT_NONE_FOUND_S:
+            self._known = NONE_FOUND_TEXT
+        if self._known != self._wanted:
+            self._wanted, self._wanted_at = self._known, now
+        if not self._wanted:
+            self._needed_at = None
+        elif self._needed_at is None:
+            self._needed_at = now
+
+        if self._wanted == self.shown:
+            return self.shown
+        if not self._wanted:
+            change = now - self._wanted_at >= HINT_CLEAR_S
+        elif not self.shown:
+            change = (self._wanted == NONE_FOUND_TEXT       # waited already
+                      or now - self._needed_at >= HINT_AFTER_S)
+        else:
+            change = (now - self._wanted_at >= HINT_SETTLE_S
+                      and now - self._shown_at >= HINT_HOLD_S)
+        if change:
+            self.shown, self._shown_at = self._wanted, now
         return self.shown
 
 
@@ -190,7 +254,9 @@ def run(session_dir: str, white: int) -> None:
             log_file.close()
             root.destroy()
             return
-        text = timer.update(hint_text(missing[0].split()), time.monotonic())
+        status = missing[0].split()
+        text = timer.update(None if status == [NONE_FOUND] else hint_text(status),
+                            time.monotonic())
         if text != last:
             last = text
             if text:
