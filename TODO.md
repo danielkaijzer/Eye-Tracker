@@ -92,7 +92,7 @@ Plan and sync options: `docs/click_intent_timing.md`.
 - [ ] Moving-target recording (`moving-target`, key `f`): done on the branch, tried
       live; changed to glides only afterwards.
 - [ ] Gaze labels for moving-target recordings (`gaze-labels`,
-      `extras/label_recording.py`): done on the branch, tried on one recording.
+      `extras/label_recording.py`): done on the branch, tried on three recordings.
 - [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
       recordings (plus a second copy); `data/recordings` can be a symlink.
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps
