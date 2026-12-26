@@ -14,8 +14,7 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Try the moving target with the headset on, then merge (`moving-target`); then its
-   gaze labels (Timestamping)
+1. Merge the moving target (`moving-target`), then its gaze labels (Timestamping)
 2. Log mouse clicks during recordings (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
@@ -90,12 +89,12 @@ Plan and sync options: `docs/click_intent_timing.md`.
       (`CAP_PROP_CONVERT_RGB=0` + `cv2.imdecode`) only catches truncation;
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
-- [ ] Moving-target recording (`moving-target`, key `f`): done on the branch; needs
-      one run with the headset on.
+- [ ] Moving-target recording (`moving-target`, key `f`): done on the branch, tried
+      live; changed to glides only afterwards.
 - [ ] Gaze labels for moving-target recordings: detect the markers in each scene
       frame, map `target.csv` positions through the homography, interpolate to eye
-      frame times. Eyes lag a gliding dot, and jumps have a ~0.2-0.3 s reaction
-      time: rests are the clean labels; measure the lag before using the glides.
+      frame times. Drop blinks, frames without all 4 markers, and moments
+      when the eye wasn't on the dot. Lag on glides measured ~0-20 ms in one run.
 - [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
       recordings (plus a second copy); `data/recordings` can be a symlink.
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps

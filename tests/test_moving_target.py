@@ -24,16 +24,16 @@ def test_stays_on_screen_and_off_the_markers():
             assert not ((x < q or x > W - q) and (y < q or y > H - q))
 
 
-def test_segments_join_and_only_jumps_jump():
+def test_never_jumps_and_keeps_to_the_speed_range():
     path = make_path(1, W, H, 120)
     assert path[-1].t0 + path[-1].duration >= 120
     for a, b in zip(path, path[1:]):
         assert abs(a.t0 + a.duration - b.t0) < 1e-9
-        assert (math.dist(a.end, b.start) > 0) == (b.kind == "jump")
+        assert a.end == b.start
         if b.kind == "glide":
             v = math.dist(b.start, b.end) / b.duration
             assert TARGET_GLIDE_PX_S[0] - 1 <= v <= TARGET_GLIDE_PX_S[1] + 1
-    assert {s.kind for s in path} == {"glide", "hold", "jump"}
+    assert {s.kind for s in path} == {"glide", "hold"}
 
 
 def test_covers_the_screen_and_repeats_with_the_seed():
@@ -45,6 +45,6 @@ def test_covers_the_screen_and_repeats_with_the_seed():
 
 if __name__ == "__main__":
     test_stays_on_screen_and_off_the_markers()
-    test_segments_join_and_only_jumps_jump()
+    test_never_jumps_and_keeps_to_the_speed_range()
     test_covers_the_screen_and_repeats_with_the_seed()
     print("ok")

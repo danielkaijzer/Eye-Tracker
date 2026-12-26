@@ -62,6 +62,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · **Decision:** the moving target only glides, no jumps. One 2 min run,
+  pupil → scene fit tested on held-out segments: error during glides 18 px, at rest
+  15-17 px (33 px = 1°). After a jump the eye took ~320 ms to land within 1.5° and
+  ~500 ms to settle. Glide lag was only ~0-20 ms (the eye predicts smooth motion;
+  includes any eye/scene offset), but average speeds over 480 px/s gave 24 px.
 - 2026-12-25 · A moving dot drawn from the App loop would step at ~30 Hz, so it runs
   in its own process: 100 Hz (p99 14.7 ms between draws) alongside a recording, with
   0 missing camera frames. → `moving_target.py`

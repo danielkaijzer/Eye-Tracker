@@ -29,7 +29,6 @@ from scripts.eyetracker.config import (
     TARGET_DRAW_HZ,
     TARGET_DURATION_S,
     TARGET_EDGE_MARGIN_PX,
-    TARGET_GLIDE_FRACTION,
     TARGET_GLIDE_PX_S,
     TARGET_HOLD_S,
 )
@@ -44,8 +43,7 @@ _COUNTDOWN_S = 3
 
 @dataclass
 class Segment:
-    """kind: "glide" (moving), "hold" (resting after a glide) or "jump" (just
-    appeared here, then resting)."""
+    """kind: "glide" (moving) or "hold" (resting)."""
     kind: str
     t0: float
     duration: float
@@ -65,12 +63,12 @@ def _allowed(x: float, y: float, w: int, h: int) -> bool:
 
 
 def make_path(seed: int, w: int, h: int, duration: float) -> List[Segment]:
-    """Random glides, jumps and rests covering the screen, from its center."""
+    """Random glides and short rests covering the screen, from its center."""
     rng = random.Random(seed)
     m = TARGET_EDGE_MARGIN_PX
     cells: list = []
 
-    def next_point(pos, glide):
+    def next_point(pos):
         while True:
             if not cells:
                 cells.extend((c, r) for c in range(_GRID[0]) for r in range(_GRID[1]))
@@ -78,24 +76,19 @@ def make_path(seed: int, w: int, h: int, duration: float) -> List[Segment]:
             c, r = cells.pop()
             p = (m + (c + rng.random()) * (w - 2 * m) / _GRID[0],
                  m + (r + rng.random()) * (h - 2 * m) / _GRID[1])
-            steps = [i / 50 for i in range(51)] if glide else [1.0]
             if (math.dist(pos, p) > 100
                     and all(_allowed(pos[0] + s * (p[0] - pos[0]),
                                      pos[1] + s * (p[1] - pos[1]), w, h)
-                            for s in steps)):
+                            for s in (i / 50 for i in range(51)))):
                 return p
 
     pos = (w / 2, h / 2)
-    path = [Segment("jump", 0.0, 1.0, pos, pos)]
+    path = [Segment("hold", 0.0, 1.0, pos, pos)]
     while (t := path[-1].t0 + path[-1].duration) < duration:
-        glide = rng.random() < TARGET_GLIDE_FRACTION
-        p = next_point(pos, glide)
-        if glide:
-            d = math.dist(pos, p) / rng.uniform(*TARGET_GLIDE_PX_S)
-            path.append(Segment("glide", t, d, pos, p))
-            t += d
-        path.append(Segment("hold" if glide else "jump", t,
-                            rng.uniform(*TARGET_HOLD_S), p, p))
+        p = next_point(pos)
+        d = math.dist(pos, p) / rng.uniform(*TARGET_GLIDE_PX_S)
+        path.append(Segment("glide", t, d, pos, p))
+        path.append(Segment("hold", t + d, rng.uniform(*TARGET_HOLD_S), p, p))
         pos = p
     return path
 

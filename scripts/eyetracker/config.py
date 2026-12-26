@@ -206,14 +206,13 @@ CALIB_VALIDATION_DEGREE = 3
 
 
 # ---- Moving target ('f') -----------------------------------------------------
-# A dot to follow during a full-rate recording (moving_target.py): glides and
-# jumps between random points, resting at each. ~42 px is 1 degree at 60 cm, so
-# glides average ~5-14 deg/s, slow enough for the eye to track smoothly.
+# A dot to follow during a full-rate recording (moving_target.py): glides
+# between random points with a short rest at each. No jumps: the eye needs ~0.5 s
+# to settle after one, and glides track just as accurately (docs/findings.md).
 TARGET_DURATION_S = 120
 TARGET_DRAW_HZ = 100
-TARGET_GLIDE_FRACTION = 0.6         # the rest are jumps
-TARGET_GLIDE_PX_S = (200, 600)      # average speed; the peak is ~1.6x
-TARGET_HOLD_S = (0.6, 1.2)          # a jump needs ~0.2-0.3 s to be reacted to
+TARGET_GLIDE_PX_S = (200, 450)      # average speed (peak ~1.6x); error grows above
+TARGET_HOLD_S = (0.2, 0.5)
 TARGET_EDGE_MARGIN_PX = 60
 
 
