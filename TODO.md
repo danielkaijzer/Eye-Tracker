@@ -15,7 +15,7 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Test the shorter scene exposure live, then merge (`scene-exposure`); redo the flash test
+2. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
@@ -78,9 +78,8 @@ Plan and sync options: `docs/click_intent_timing.md`.
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
       timestamps. Matters for click-label timing / latency studies
-- [ ] Shorter scene exposure (10 ms), 72 px corner markers, steadier "out of view"
-      message (`scene-exposure`): needs a `w` recording with the headset on, compared
-      with 33 ms, and a calibration.
+- [ ] The Activities overview hides the corner markers, so the message says it "can't find
+      the screen" while the screen is in full view. Skip the message then.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
       gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
 - [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the

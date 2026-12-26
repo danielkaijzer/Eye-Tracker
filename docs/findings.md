@@ -155,8 +155,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   and small ones sooner. Chance a marker is still found in the next frame, 72 vs 48 px:
   99% vs 91% at 2-5 scene px/frame of motion, 77% vs 38% at 5-10 (one session each).
   Shrinking saved frames shrinks the blur too, so it can't be used to pick a size.
-  So: markers back to 72 px, scene exposure 33 → 10 ms (`config.SCENE_EXPOSURE`). Still
-  frames darkened to match kept 98.8% of the markers; not yet measured live.
+  So: markers back to 72 px, scene exposure 33 → 10 ms (`config.SCENE_EXPOSURE`). Live,
+  one 113 s session: found in the next frame 100% at 5-10 px/frame and 98% at 10-20
+  (72 px at 33 ms: 77%, and 1 of 7). A calibration at 10 ms fits as well as before
+  (14 px; 13-23 px at 33 ms).
+- 2026-12-25 · GNOME's Activities overview hides the corner markers (it hides all
+  override-redirect windows), so clicks made in it can't be placed in the scene.
 - 2026-12-25 · **Superseded 2026-12-25** (blur, above): Corner markers are 48 px: frames from a real 72 px browsing session, shrunk
   to match, kept 98.6% of the markers found (60 px 99.4%, 36 px 97.5%), so size barely
   matters next to the screen leaving the scene view. → `config.CORNER_MARKER_PX`
