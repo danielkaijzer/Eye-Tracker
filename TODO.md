@@ -14,7 +14,7 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Try the one-point recenter live, then merge (`one-point-recenter`)
+1. Quick calibration with the sub-pixel pupil center, then merge (`subpixel-pupil`)
 2. Pin the eye cam mode (Capture architecture)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
@@ -46,11 +46,13 @@ Plan and sync options: `docs/click_intent_timing.md`.
       PNG saving. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
-- [ ] Pin the eye cam mode: request it in `_eye_cam_settings()` (today it's the
-      driver default, so the cropped 640x480 frame's geometry can change). On the
-      rig, compare the field of view at 640x480 vs 1280x800 (full sensor or a
-      crop?), and consider 120 fps (640x480 MJPG measured 121 fps alongside the
-      1080p scene on the shared USB 2 hub; `HIGH_FPS_MODE`).
+- [ ] Pin the eye cam mode to 640x480 MJPG at 120 fps, the highest rate (decided
+      2026-12-25: for the CNN, sampling rate matters more than resolution). Request
+      it in `_eye_cam_settings()`, which today takes the driver default (640x480 at
+      100 fps), and warn if the camera doesn't deliver it. 121 fps was measured
+      alongside the 1080p scene. Exposure must stay under 8.3 ms. Drop
+      `HIGH_FPS_MODE` (320x240). The app loop only processes ~30 eye frames/s, so
+      using the full rate also needs the decoupled loop / stream recorder.
 - [ ] Then use the measured eye focal length (fx in `eye_intrinsics.json`) for
       pye3d and `metadata.json` instead of `EYE_CAM_FOV_DEG` (80°, the old Sonix
       lens)
@@ -120,8 +122,6 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 - [ ] Parallax model: calibrate at 2+ depths, use the eye-to-scene offset to
       correct gaze for a given depth (needs a runtime depth source: assumed,
       scene depth, or vergence from a second eye cam)
-- [ ] One-point recenter (`one-point-recenter`, key `o`): works on saved sessions;
-      try it live after re-seating the headset, then merge
 - [ ] Slip robustness: reintroduce the glint as a pupil-CR reference
 
 ## Housekeeping

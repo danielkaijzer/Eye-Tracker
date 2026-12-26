@@ -10,6 +10,10 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-25 · One pupil px is ~18 scene px of gaze, so rounding the pupil center to
+  whole pixels (which the app did until now) cost real accuracy. Re-detecting 16
+  saved quick calibrations: LOO 21.8 px rounded, 18.3 px sub-pixel (better in 12).
+  Older `labels.csv` files hold rounded values. → `pupil/base.py`
 - 2026-12-25 · **Decision:** calibrate with a bullseye, not the plain 40 px dot
   (~23-27 scene px wide, so gaze near its edge mislabels a point by up to ~12 px).
   LOO was 18.8 px avg (5 runs) vs 21.0 px (3 dot runs, all last, user tired):
@@ -18,7 +22,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   Using one quick calibration on the next run (11 pairs, headset re-seated and head
   moved in between), error went from 126 px to 22 px; a fresh 9-point fit scores
   19.5 px LOO. Shift the pupil input, not the gaze output (33 px). Over larger
-  changes (September vs December) it only gets to ~41 px. *Unverified live.*
+  changes (September vs December) it only gets to ~41 px. Live, once: 102 px → 29 px
+  after two recenters.
   → `gaze/polynomial.py` (`recenter`)
 - 2026-12-25 · Quick-calibration LOO swings a lot on the same rig and day
   (13.9-26.7 px over 12 runs), so one run per setting can't show an improvement.

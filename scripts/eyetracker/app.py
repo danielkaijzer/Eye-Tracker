@@ -263,10 +263,10 @@ class App:
 
         if accepted is not None:
             self.last_pupil_center = accepted
-            cv2.circle(frame, sample.center, 4, (0, 255, 0), -1)
+            cv2.circle(frame, sample.center_px, 4, (0, 255, 0), -1)
             if sample.ellipse is not None:
                 cv2.ellipse(frame, sample.ellipse, (20, 255, 255), 2)
-            text = (f"Pupil: ({sample.center[0]}, {sample.center[1]})  "
+            text = (f"Pupil: ({sample.center[0]:.1f}, {sample.center[1]:.1f})  "
                     f"conf={confidence:.2f}")
             cv2.putText(frame, text, (10, frame.shape[0] - 15),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
