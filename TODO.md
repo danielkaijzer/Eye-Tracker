@@ -14,7 +14,7 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Merge the moving target (`moving-target`), then its gaze labels (Timestamping)
+1. Collect many 30 s moving-target runs, re-seating the headset between them
 2. Log mouse clicks during recordings (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
@@ -29,7 +29,7 @@ In order; details in the items below. Update this list at every milestone.
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far: 21
 sessions, 3,630 samples, but only 232 fixations on 29 distinct targets, one person.
 
-- [ ] Collect moving-target recordings with the headset re-seated often. Variety
+- [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
 - [ ] Training data loader: `dataset.Recording` frames + gaze labels, plus the
@@ -89,12 +89,10 @@ Plan and sync options: `docs/click_intent_timing.md`.
       (`CAP_PROP_CONVERT_RGB=0` + `cv2.imdecode`) only catches truncation;
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
-- [ ] Moving-target recording (`moving-target`, key `f`): done on the branch, tried
-      live; changed to glides only afterwards.
-- [ ] Gaze labels for moving-target recordings: detect the markers in each scene
-      frame, map `target.csv` positions through the homography, interpolate to eye
-      frame times. Drop blinks, frames without all 4 markers, and moments
-      when the eye wasn't on the dot. Lag on glides measured ~0-20 ms in one run.
+- [ ] Gaze labels drop too much when the eyelids are half closed or lashes cover the
+      pupil (58% usable in one run): the detector fails or fits a lash, though the
+      dot's position is still right, so a CNN could train on those frames. Reject
+      tiny false pupils, and tell "looking away" from "pupil misdetected".
 - [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
       recordings (plus a second copy); `data/recordings` can be a symlink.
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps

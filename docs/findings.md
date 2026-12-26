@@ -62,6 +62,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · Gaze labels from a moving-target run match the dot seen in the scene
+  video: median 1.1 px off at rest, 5.7 px gliding (the seen dot trails by ~32 ms:
+  display lag plus scene exposure and readout, so not all of it is label error).
+  78% of the frames were usable; 12% lost around blinks. Markers were lost only in
+  the last ~10 s, with one at the top edge of the scene image: aim the scene cam so
+  the screen sits mid-frame. → `extras/label_recording.py`
 - 2026-12-25 · **Decision:** moving-target runs last 30 s; repeat them, re-seating the
   headset in between. Following the dot takes real focus. In a 2 min run, a quadratic
   pupil → scene fit from 30 s did about as well on later data as one from 60 s (27 vs

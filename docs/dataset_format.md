@@ -102,6 +102,13 @@ Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 
 Both are missing if the run was stopped before the dot started moving.
 
+`python -m scripts.extras.label_recording [session]` then adds `gaze_labels.csv`, one
+row per eye frame: `scene_x`, `scene_y` (where the dot was, raw scene-cam px),
+`pupil_x`, `pupil_y`, `confidence`, `kind`, `segment`, `fit_error_px`, `use` (1 =
+train on it) and `reason` (why not: `no_dot`, `pupil`, `markers`, `jump`,
+`off_target`). Nothing in the recording is changed or deleted. Labels take the dot
+as shown the moment it was drawn, so display lag is not corrected.
+
 ### `labels.csv` — per-sample ground truth
 `pupil_x` / `pupil_y` are sub-pixel, in the 640x480 eye image. Sessions up to
 2026-12-25 18:59 stored them rounded to whole pixels, which adds error (one pupil px
