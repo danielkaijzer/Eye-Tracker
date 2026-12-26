@@ -3,6 +3,7 @@
 Needs no calibration. Trained by scripts/extras/train_gaze_cnn.py. Needs torch, so
 the App imports this only when there's a trained model to run.
 """
+import math
 from typing import Tuple
 
 import cv2
@@ -13,12 +14,16 @@ from torch import nn
 
 class GazeNet(nn.Module):
     """(n, 1, height, width) images, 0-1 -> (n, 2) gaze, as a fraction of the
-    scene image. No global pooling: where the eye is in the image matters."""
+    scene image. No global pooling: where the eye is in the image matters.
+
+    Each layer halves the image; larger images get more layers, down to ~10 px wide.
+    Otherwise the last features would each see less than a whole pupil."""
 
     def __init__(self, height: int, width: int):
         super().__init__()
         layers, channels = [], 1
-        for out in (16, 32, 64, 64):
+        for i in range(max(1, round(math.log2(width / 10)))):
+            out = min(16 * 2 ** i, 64)
             layers += [nn.Conv2d(channels, out, 3, stride=2, padding=1),
                        nn.BatchNorm2d(out), nn.ReLU()]
             channels = out

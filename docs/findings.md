@@ -10,6 +10,19 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-26 · 320x240 eye images did worse than 160x120 with the same 4-layer network:
+  63-70 vs 58-64 px median on unseen sittings (3 seeds each, 12 sittings), 44-53 vs 38-40
+  with each session's offset removed. Not a verdict on resolution:
+  - The 320 models were also worse on images they trained on (35-47 vs 27-28 px), so they
+    learned less well rather than overfitting. Each of the last features saw 62 px of the
+    640 px image, less than a whole pupil (~90 px); at 160 it's 124 px. `GazeNet` now adds
+    a layer for larger images; not trained yet.
+  - Detail isn't the main limit: within a calibration fixation, predictions scatter only
+    ~8 px at either size.
+  - Predictions are squeezed toward the middle: moving gaze 100 px moves them ~93 px across
+    and ~82 px down at 160 (~89 and ~74 at 320). Correcting offset and stretch per session
+    leaves ~30 px at 160, 30-34 at 320. Cause unknown; the random shifts in training, which
+    leave the gaze unchanged, are a suspect.
 - 2026-12-26 · First live run of the CNN (one new sitting, not in its training data): it
   beat a polynomial calibrated under a minute earlier. On a 30 s moving-dot run, median
   px: CNN 55, CNN after a one-point recenter 35, polynomial 96. The recentered CNN was

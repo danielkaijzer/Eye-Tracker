@@ -15,8 +15,8 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Retrain the CNN (`docs/training.md`), including the 2026-12-26 sitting, and try larger
-   eye images (CNN gaze model)
+2. On the GPU computer: error vs number of sittings, and 320x240 with the extra layer
+   (CNN gaze model)
 3. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
 4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 5. Record the rig calibration in session `metadata.json`, then polish data collection
@@ -35,10 +35,13 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       neighboring frames at 120 fps are nearly identical.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat: 62 px median on
       unseen sittings (findings)
-- [ ] Try larger eye images (`gaze_dataset --width 320`): the CNN is less precise than an
-      unslipped polynomial (30 vs 12 px, findings), and at 160x120 one image pixel is ~4
-      pupil px, or ~70 scene px of gaze. Time it live on the Jetson too.
-- [ ] Error vs number of training sittings: shows whether more data still helps
+- [ ] Train at 320x240 again now that `GazeNet` adds a layer for it (`cnn-learning-curve`).
+      To beat, 160x120: 58-64 px, 38-40 with session offsets removed. ~11 ms per image on
+      the Jetson. Drop larger images if it loses.
+- [ ] Run `extras/learning_curve.py` on the GPU computer (`cnn-learning-curve`): shows
+      whether more sittings still help
+- [ ] Predictions are squeezed toward the middle, mostly vertically (findings). Try smaller
+      random shifts in training, checking that it still copes with headset slip.
 
 ## Click-intent data
 

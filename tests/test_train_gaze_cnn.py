@@ -11,6 +11,7 @@ import pytest
 from scripts.eyetracker.gaze_dataset import GazeDataset
 
 torch = pytest.importorskip("torch")
+from scripts.extras import learning_curve as L      # noqa: E402
 from scripts.extras import train_gaze_cnn as T      # noqa: E402
 
 
@@ -72,3 +73,33 @@ def test_command_saves_a_model_that_loads(tmp_path, monkeypatch, capsys):
     model = T.GazeNet(*saved["image_size"][::-1])
     model.load_state_dict(saved["model"])
     assert model(torch.zeros(2, 1, 24, 32)).shape == (2, 2)
+
+
+def test_larger_images_get_more_layers():
+    def grid(h, w):
+        return T.GazeNet(h, w).features[:-1](torch.zeros(2, 1, h, w)).shape[1:]
+    assert grid(120, 160) == grid(240, 320) == (64, 8, 10)
+
+
+def test_learning_curve_scores_each_sitting():
+    """A constant error counts in raw and not in offset_removed; one per session."""
+    test = pd.DataFrame({"sitting": [0] * 4 + [1] * 2, "scene_x": 100.0,
+                         "session": list("aabbcc"), "scene_y": 50.0})
+    pred = np.array([[130, 50]] * 2 + [[100, 80]] * 2 + [[100, 50]] * 2, float)
+    got = L.score(test, pred).set_index("sitting")
+    assert got["raw"].tolist() == [30, 0]
+    assert got["offset_removed"].tolist() == [0, 0]
+
+
+def test_learning_curve_command(tmp_path, monkeypatch, capsys):
+    _data(sittings=4).save(str(tmp_path / "d.npz"))
+    monkeypatch.setattr(sys, "argv", ["curve", str(tmp_path / "d.npz"), "--folds", "2",
+                                      "--epochs", "1", "--repeats", "1",
+                                      "--sittings", "1", "2"])
+    L.main()
+    assert "Median error" in capsys.readouterr().out
+    out = pd.read_csv(tmp_path / "learning_curve.csv")
+    # 2 folds x 2 test sittings, for each of 2 sizes x 2 ways to pick
+    assert len(out) == 16 and out.notna().all(axis=None)
+    images = out.groupby(["n", "pick"])["images"].mean().unstack()
+    assert (images["mixed"] == images["sittings"]).all()
