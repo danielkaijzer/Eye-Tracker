@@ -10,7 +10,14 @@ Combines the calibration sessions with the labeled moving-target recordings
 
 Split with sitting_folds, never at random: frames from one sitting are nearly
 identical, so a random split tests on what it trained on.
+
+To train on another computer, pack the data into one file here and copy it over
+(it's images of your eye: keep it off GitHub):
+
+    python -m scripts.eyetracker.gaze_dataset       # -> data/gaze_training.npz
 """
+import argparse
+import io
 import os
 from concurrent.futures import ThreadPoolExecutor
 from typing import Iterator, Optional, Tuple
@@ -121,11 +128,15 @@ class GazeDataset:
     image: float32 (1, height, width), 0-1. gaze: float32 (x, y) as a fraction
     of the scene image; to_px() converts back."""
 
-    def __init__(self, samples: pd.DataFrame, size: Tuple[int, int] = (160, 120)):
+    def __init__(self, samples: pd.DataFrame, size: Tuple[int, int] = (160, 120),
+                 images: Optional[np.ndarray] = None):
         self.samples = samples.reset_index(drop=True)
         self.scene_size = self.samples[["scene_w", "scene_h"]].to_numpy(np.float32)
         self.gaze = (self.samples[["scene_x", "scene_y"]].to_numpy(np.float32)
                      / self.scene_size)
+        if images is not None:
+            self.images = images
+            return
         with ThreadPoolExecutor() as pool:      # OpenCV releases the GIL
             self.images = np.stack(list(pool.map(
                 lambda row: cv2.resize(read_eye(row), size,
@@ -141,3 +152,31 @@ class GazeDataset:
     def to_px(self, gaze: np.ndarray) -> np.ndarray:
         """Predictions for every sample, in order, as scene px."""
         return gaze * self.scene_size
+
+    def save(self, path: str) -> None:
+        """Everything training needs in one file; no paths into this machine."""
+        table = self.samples.drop(columns=["path", "offset", "size", "flip"])
+        np.savez(path, images=self.images, samples=table.to_csv(index=False))
+
+    @classmethod
+    def load(cls, path: str) -> "GazeDataset":
+        with np.load(path) as f:
+            samples = pd.read_csv(io.StringIO(str(f["samples"])))
+            return cls(samples, images=f["images"])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Pack the training data into one file.")
+    ap.add_argument("--out", default=os.path.join("data", "gaze_training.npz"))
+    ap.add_argument("--width", type=int, default=160, help="image width (4:3)")
+    ap.add_argument("--every", type=float, default=0.1,
+                    help="seconds between frames taken from a recording")
+    a = ap.parse_args()
+    data = GazeDataset(load_samples(every_s=a.every), (a.width, a.width * 3 // 4))
+    data.save(a.out)
+    print(f"{a.out}: {len(data)} samples, {data.samples['sitting'].nunique()} "
+          f"sittings, {os.path.getsize(a.out) / 1e6:.0f} MB")
+
+
+if __name__ == "__main__":
+    main()

@@ -103,6 +103,7 @@ docs/                       # Implementation notes, citations, architecture
     loo_error_notes.md              # Leave-one-out error: what it measures, past regression
     calibration_coverage.md         # The coverage problem + eccentricity validation tooling
     multipose_calibration.md        # Multi-pose calibration: widening FOV coverage
+    training.md                     # Packing the data and training the gaze CNN
     uvc_exposure_cheatsheet.md      # macOS uvc-util camera controls from the terminal
     data_collection.md              # Fields the data-collection pipeline captures
     dataset_format.md               # On-disk format for sessions + calibration artifacts
