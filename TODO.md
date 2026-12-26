@@ -15,7 +15,7 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Log mouse clicks during recordings (Timestamping)
+2. Try click logging with real clicks, then merge (`click-logging`)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
@@ -78,10 +78,10 @@ Plan and sync options: `docs/click_intent_timing.md`.
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
       timestamps. Matters for click-label timing / latency studies
-- [ ] Click-event labels for passive recording: host input timestamps (evdev
-      events can be switched to CLOCK_MONOTONIC via EVIOCSCLOCKID) + click
-      x,y, saved with each full-rate recording. Do it before recording much normal
-      computer use: click times can't be recovered later. Then pick eye frames in a window before each click
+- [ ] Mouse clicks in full-rate recordings (`click-logging`, `clicks.csv`): done on the
+      branch; needs one recording with real clicks.
+- [ ] Pick eye frames in a window before each click, plus matching no-click windows.
+      Skip clicks on the camera windows.
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
 - [ ] Reject corrupt MJPEG frames in the App. `nodrop=1` lets uvcvideo deliver
       frames it flags as corrupt: 3 in one handheld flash run (cables moving),

@@ -19,6 +19,7 @@ from typing import Callable, Dict, Optional
 
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
+from scripts.eyetracker.clicks import ClickLogger, start_click_log
 
 FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts"]
 
@@ -121,6 +122,8 @@ class StreamRecorder:
         self._root = root
         self._writers: Dict[str, StreamWriter] = {}
         self._meta: dict = {}
+        self._clicks: Optional[ClickLogger] = None
+        self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.session_dir: Optional[str] = None
 
     @property
@@ -157,6 +160,7 @@ class StreamRecorder:
                               for n, c in self._cameras.items()},
             "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
             "streams": None,
+            "clicks": None,
         }
         self._save_meta()
         self._writers = {n: StreamWriter(self.session_dir, n,
@@ -164,6 +168,7 @@ class StreamRecorder:
                          for n in self._cameras}
         for n, cam in self._cameras.items():
             cam.set_frame_sink(self._writers[n].put)
+        self._clicks = start_click_log(self.session_dir)
         return self.session_dir
 
     def stop(self) -> dict:
@@ -174,6 +179,11 @@ class StreamRecorder:
             w.close()
         streams = {n: w.summary() for n, w in self._writers.items()}
         self._writers = {}
+        if self._clicks is not None:
+            self.click_count = self._clicks.close()
+            self._meta["clicks"] = {"presses": self.click_count,
+                                    "screen_size": self._clicks.screen_size}
+            self._clicks = None
         self._meta.update(cameras_at_stop=self._camera_info(), streams=streams)
         try:
             self._save_meta()
