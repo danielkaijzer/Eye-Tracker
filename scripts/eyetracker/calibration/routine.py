@@ -71,6 +71,7 @@ class CalibrationRoutine:
                  recapture_worst_n: int = 0,
                  num_poses: int = 1,
                  fit_on_finish: bool = True,
+                 recenter: bool = False,
                  label: str = "calibration"):
         self.pattern = pattern
         self.collector = collector
@@ -94,6 +95,9 @@ class CalibrationRoutine:
         # calibration; the session is tagged phase="validation" for held-out
         # accuracy measurement.
         self.fit_on_finish = fit_on_finish
+        # True = don't refit: shift the existing fit so the captured point is
+        # right (GazeMapper.recenter). Saved with phase="recenter".
+        self.recenter = recenter
         # Used in console output to distinguish quick vs detailed sessions.
         self.label = label
 
@@ -211,8 +215,10 @@ class CalibrationRoutine:
 
         self.session_dir, self.labels_path = begin_session()
 
-        print(f"{self.label.capitalize()} started ({self.total_points} points, "
-              f"degree-{self.mapper_degree} polynomial) on "
+        model = ("adjusts the current calibration" if self.recenter
+                 else f"degree-{self.mapper_degree} polynomial")
+        print(f"{self.label.capitalize()} started ({self.total_points} "
+              f"point{'s' if self.total_points != 1 else ''}, {model}) on "
               f"{screen_width}x{screen_height} screen.")
         if self.recapture_worst_n > 0:
             print(f"  Two-pass mode: worst {self.recapture_worst_n} fixations "
@@ -442,6 +448,10 @@ class CalibrationRoutine:
     def _finish(self) -> None:
         n = len(self.captured_pupil)
         skipped = len(self.skipped_indices)
+        if self.recenter:
+            self._recenter(n)
+            self._end()
+            return
         if not self.fit_on_finish:
             self._save_validation(n)
             self._end()
@@ -470,6 +480,27 @@ class CalibrationRoutine:
 
         self._report_and_save(report)
         self._end()
+
+    def _recenter(self, n: int) -> None:
+        """Finish a one-point recenter: adjust the live fit in memory.
+        calibration.json keeps the original, so 'l' undoes this."""
+        if n < 1:
+            print("No point captured — calibration not adjusted.")
+            return
+        before = self.mapper.predict(self.captured_pupil[0])
+        shift = self.mapper.recenter(self.captured_pupil[0], self.captured_scene[0])
+        if self.session_dir is not None:
+            write_session_metadata(self.session_dir, self._build_snapshot(),
+                                   report=None, degree=self.mapper_degree,
+                                   phase="recenter")
+        if shift is None:
+            print("Recenter failed: too far from the current calibration — "
+                  "recalibrate with 'c'.")
+            return
+        moved = math.dist(before, self.captured_scene[0])
+        print(f"Recentered: gaze was off by {moved:.0f}px here "
+              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px). "
+              "'l' restores the saved calibration.")
 
     def _save_validation(self, n: int) -> None:
         """Finish a collect-only validation run. The samples are already in the

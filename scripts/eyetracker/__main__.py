@@ -16,7 +16,7 @@ faulthandler.enable()
 from scripts.eyetracker.app import App
 from scripts.eyetracker.calibration.collector import SampleCollector
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
-from scripts.eyetracker.calibration.targets import GridPattern
+from scripts.eyetracker.calibration.targets import CenterPattern, GridPattern
 from scripts.eyetracker.cameras.discovery import detect_cameras, eye_first, pick_scene_index
 from scripts.eyetracker.cameras.opencv_source import CameraSettings, OpenCVCamera
 from scripts.eyetracker.config import (
@@ -143,6 +143,14 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         fit_on_finish=False,  # collect-only; never touches the live fit
         label="validation",
     )
+    recenter_routine = CalibrationRoutine(
+        pattern=CenterPattern(),
+        collector=SampleCollector(**collector_kwargs),
+        target_mapper=target_mapper,
+        mapper=mapper,
+        recenter=True,
+        label="one-point recenter",
+    )
     return App(
         eye_cam=eye_cam,
         scene_cam=scene_cam,
@@ -159,6 +167,7 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         detailed_routine=detailed_routine,
         multipose_routine=multipose_routine,
         validation_routine=validation_routine,
+        recenter_routine=recenter_routine,
         overlay=TkCalibrationOverlay(target_mapper=target_mapper),
         display=CvDisplay(with_scene=True),
     )

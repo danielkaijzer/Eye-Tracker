@@ -67,6 +67,9 @@ extrinsics jig and richer per-frame capture).
 Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a plain
 40 px dot.
 
+`phase` is `"calibration"`, `"validation"` (held out, never fitted) or `"recenter"`
+(one point, used to adjust the live calibration; `fit` is null for the last two).
+
 ### `labels.csv` — per-sample ground truth
 Columns (see `LABELS_CSV_HEADER` in `calibration/persistence.py`):
 `image_path, fixation_id, x_screen, y_screen, pupil_x, pupil_y, confidence,

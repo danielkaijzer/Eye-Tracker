@@ -53,6 +53,7 @@ python -m scripts.eyetracker                    # macOS demo
 | `d` | Detailed calibration (5×4 grid, degree-3 polynomial, with worst-point recapture) |
 | `m` | Multi-pose calibration (one grid per head pose, aggregated into one fit — widens field-of-view coverage; press `c` to start each pose) |
 | `v` | Validation capture (collect-only; writes a held-out session tagged `phase: validation` for accuracy measurement, leaves the live calibration untouched) |
+| `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to adjust the current calibration. Not saved; `l` undoes it |
 | `l` | Load most recent saved calibration |
 | `r` | Reset the pye3d 3D pupil model (give it ~30 s to reconverge) |
 | `s` / `Esc` | During calibration: skip the current point / abort its capture and retry |

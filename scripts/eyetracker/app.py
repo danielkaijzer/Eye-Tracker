@@ -58,6 +58,7 @@ class App:
                  detailed_routine: CalibrationRoutine,
                  multipose_routine: CalibrationRoutine,
                  validation_routine: CalibrationRoutine,
+                 recenter_routine: CalibrationRoutine,
                  overlay: CalibrationOverlay,
                  display: Display):
         self.eye_cam = eye_cam
@@ -72,13 +73,15 @@ class App:
         self.detailed_routine = detailed_routine
         self.multipose_routine = multipose_routine
         self.validation_routine = validation_routine
+        self.recenter_routine = recenter_routine
         # `routine` is the currently-active calibration state machine.
         # `_start_calibration` reassigns it to whichever routine the hotkey
-        # selected (quick / detailed / multi-pose / validation).
+        # selected (quick / detailed / multi-pose / validation / recenter).
         self.routine = quick_routine
         # All routines that need scene_size + jump_gate wired before use.
         self._all_routines = (quick_routine, detailed_routine,
-                              multipose_routine, validation_routine)
+                              multipose_routine, validation_routine,
+                              recenter_routine)
         self.overlay = overlay
         self.display = display
 
@@ -120,6 +123,7 @@ class App:
 
         print("Controls: 'c' = quick calibrate, 'd' = detailed calibrate, "
               "'m' = multi-pose calibrate, 'v' = validation capture, "
+              "'o' = one-point recenter, "
               "'l' = load calibration, 'r' = reset pupil 3D model, "
               "'q' = quit, space = pause")
         print("Scene exposure: '[' / ']' = darker / brighter (fine), "
@@ -356,6 +360,13 @@ class App:
         elif key == 'v':
             if not self.routine.is_active:
                 self._start_calibration(self.validation_routine)
+        elif key == 'o':
+            if not self.routine.is_active:
+                if self.mapper.is_fitted():
+                    self._start_calibration(self.recenter_routine)
+                else:
+                    print("Nothing to recenter — calibrate ('c') or load "
+                          "('l') first.")
         elif key == 's':
             if self.routine.is_active:
                 self.routine.skip()

@@ -14,9 +14,10 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Pin the eye cam mode (Capture architecture)
-2. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-3. Record the rig calibration in session `metadata.json`, then polish data collection
+1. Try the one-point recenter live, then merge (`one-point-recenter`)
+2. Pin the eye cam mode (Capture architecture)
+3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+4. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
@@ -119,10 +120,9 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 - [ ] Parallax model: calibrate at 2+ depths, use the eye-to-scene offset to
       correct gaze for a given depth (needs a runtime depth source: assumed,
       scene depth, or vergence from a second eye cam)
-- [ ] Slip robustness: reintroduce the glint as a pupil-CR reference, or a
-      quick 1-point drift correction before each use. The latter looks worthwhile:
-      removing the overall shift between back-to-back runs cut error from ~26 to
-      ~15 px (best case, 2026-12-25).
+- [ ] One-point recenter (`one-point-recenter`, key `o`): works on saved sessions;
+      try it live after re-seating the headset, then merge
+- [ ] Slip robustness: reintroduce the glint as a pupil-CR reference
 
 ## Housekeeping
 
