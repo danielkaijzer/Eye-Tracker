@@ -34,6 +34,12 @@ def dataset_root() -> str:
     return os.path.join(_REPO_ROOT, "data", "calibration")
 
 
+def recordings_root() -> str:
+    """Parent dir for full-rate recordings (recording.py). Can be a symlink to
+    an external drive."""
+    return os.path.join(_REPO_ROOT, "data", "recordings")
+
+
 def rig_calibrations_root() -> str:
     """Parent dir for camera-rig calibrations (intrinsics + extrinsics) from
     the extrinsics jig. One `<rig_id>.json` per jig run."""

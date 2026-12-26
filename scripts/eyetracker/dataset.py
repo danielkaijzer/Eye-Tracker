@@ -27,6 +27,8 @@ import json
 import os
 from typing import List, Optional, Tuple
 
+import cv2
+import numpy as np
 import pandas as pd
 
 from scripts.eyetracker.calibration.paths import dataset_root
@@ -52,3 +54,38 @@ def load_session(session_dir: str) -> Tuple[Optional[dict], pd.DataFrame]:
         with open(meta_path) as f:
             metadata = json.load(f)
     return metadata, df
+
+
+class Recording:
+    """A full-rate recording (recording.py). `frames["eye"]` / `["scene"]` are
+    the per-frame tables; read(stream, i) decodes frame i."""
+
+    def __init__(self, session_dir: str):
+        with open(os.path.join(session_dir, "metadata.json")) as f:
+            self.metadata = json.load(f)
+        self.frames = {}
+        self._data = {}
+        for name in self.metadata["flip_vertical"]:
+            path = os.path.join(session_dir, f"{name}.mjpeg")
+            df = pd.read_csv(os.path.join(session_dir, f"{name}_frames.csv"))
+            # After a crash the last rows can be cut off or point past the data.
+            df = df[df["offset"] + df["size"] <= os.path.getsize(path)]
+            self.frames[name] = df.dropna().reset_index(drop=True)
+            self._data[name] = path
+
+    def read(self, stream: str, i: int, gray: bool = False) -> Optional[np.ndarray]:
+        """Frame i as the App saw it (flipped if the App flips), or None if
+        it can't be decoded."""
+        row = self.frames[stream].iloc[i]
+        with open(self._data[stream], "rb") as f:
+            f.seek(int(row["offset"]))
+            data = f.read(int(row["size"]))
+        img = cv2.imdecode(np.frombuffer(data, np.uint8),
+                           cv2.IMREAD_GRAYSCALE if gray else cv2.IMREAD_COLOR)
+        if img is not None and self.metadata["flip_vertical"][stream]:
+            img = cv2.flip(img, 0)
+        return img
+
+    def nearest(self, stream: str, ts: float) -> int:
+        """Index of the frame whose timestamp is closest to ts."""
+        return int((self.frames[stream]["ts"] - ts).abs().values.argmin())

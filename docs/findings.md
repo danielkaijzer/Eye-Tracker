@@ -60,6 +60,10 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · Recording the cameras' original JPEG bytes costs almost no CPU and
+  loses nothing: 20 s through the App at full rate, 0 missing frames (120.7 / 30.0
+  fps), App loop still 30 Hz. ~15 GB/h with the headset on (estimated: eye ~14 kB,
+  scene ~45-85 kB per frame). PNGs of the same frames are ~15x bigger. → `recording.py`
 - 2026-12-25 · Eye cam pinned to 640x480 MJPG at 120 fps (sampling rate over
   resolution, for the CNN). Measured 120.6 fps with no gaps next to the 1080p scene
   cam. Framing matches the old 100 fps default within 0.5 px, so older sessions stay

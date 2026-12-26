@@ -15,6 +15,11 @@ data/calibration/
     fixNN_sampleNN.png       # eye-cam frame
     fixNN_sampleNN_scene.png # scene-cam frame
   combined.parquet           # planned: cache for whole-dataset training loads
+data/recordings/             # full-rate recordings (key 'w'); may be a symlink
+  session_<ts>/
+    metadata.json
+    eye.mjpeg, scene.mjpeg   # original camera JPEGs, back to back
+    eye_frames.csv, scene_frames.csv   # one row per frame
 scripts/eyetracker/
   calibration.json           # live polynomial model restored at runtime
   scene_intrinsics.json      # scene-cam intrinsics (K, dist)
@@ -75,6 +80,17 @@ Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a pla
 `fps` is measured from the frames the camera delivered, not how many the app used.
 `native_*` / `pixel_format` are the camera's own mode; eye `width` / `height` are the
 processed 640x480 frame. Sessions without them ran the eye cam at 640x480, 100 fps.
+
+### `data/recordings/session_<ts>/` — full-rate recordings
+Every frame each camera delivered, as its original JPEG bytes. Read with
+`dataset.Recording`. `*_frames.csv` has `frame, offset, size` (bytes into the
+`.mjpeg`), `ts` (host monotonic seconds, same clock as `eye_frame_ts` /
+`scene_frame_ts` in `labels.csv`), `ts_source`, and `buffer_ts` (host arrival).
+`metadata.json` has the capture settings at start and stop, `clock_anchor` (the
+same instant in monotonic and wall-clock time), `flip_vertical` (frames are stored
+unflipped; `Recording` applies it) and, per stream, `missing_frames` (gaps in the
+timestamps) and `overflowed_frames` (disk too slow). `streams` is null if the App
+crashed; the frames up to about the last second are still readable.
 
 ### `labels.csv` — per-sample ground truth
 `pupil_x` / `pupil_y` are sub-pixel, in the 640x480 eye image. Sessions up to
