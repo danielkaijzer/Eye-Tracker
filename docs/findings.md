@@ -68,6 +68,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   78% of the frames were usable; 12% lost around blinks. Markers were lost only in
   the last ~10 s, with one at the top edge of the scene image: aim the scene cam so
   the screen sits mid-frame. → `extras/label_recording.py`
+- 2026-12-25 · **Decision:** moving-target runs last 1 min, not 2. One run covers ~83%
+  of the screen area a 2 min run does (simulated paths), and two 1 min runs cover the
+  same. Re-seat the headset between runs: that variety is what the CNN lacks.
 - 2026-12-25 · **Decision:** the moving target only glides, no jumps. One 2 min run,
   pupil → scene fit tested on held-out segments: error during glides 18 px, at rest
   15-17 px (33 px = 1°). After a jump the eye took ~320 ms to land within 1.5° and

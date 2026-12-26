@@ -209,7 +209,7 @@ CALIB_VALIDATION_DEGREE = 3
 # A dot to follow during a full-rate recording (moving_target.py): glides
 # between random points with a short rest at each. No jumps: the eye needs ~0.5 s
 # to settle after one, and glides track just as accurately (docs/findings.md).
-TARGET_DURATION_S = 120
+TARGET_DURATION_S = 60              # short, so it gets run often: see findings.md
 TARGET_DRAW_HZ = 100
 TARGET_GLIDE_PX_S = (200, 450)      # average speed (peak ~1.6x); error grows above
 TARGET_HOLD_S = (0.2, 0.5)
