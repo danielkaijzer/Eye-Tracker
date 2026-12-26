@@ -18,12 +18,29 @@ In order; details in the items below. Update this list at every milestone.
 2. Log mouse clicks during recordings (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
+5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
 
 ## Linux port
 
 - [ ] Check the scene exposure hotkeys and `metadata.json` from a real session
 
+## CNN gaze model
+
+Goal: eye image in, gaze point out, replacing the polynomial. Data so far: 21
+sessions, 3,630 samples, but only 232 fixations on 29 distinct targets, one person.
+
+- [ ] Collect moving-target recordings with the headset re-seated often. Variety
+      (gaze positions, headset placement, lighting) matters more than frame count:
+      neighboring frames at 120 fps are nearly identical.
+- [ ] Training data loader: `dataset.Recording` frames + gaze labels, plus the
+      calibration sessions. Split by session, never by frame, or near-duplicate
+      frames leak into the test set.
+- [ ] First model, compared with the polynomial on the same held-out sessions
+
 ## Click-intent data
+
+Comes after the gaze CNN: a second model that predicts wanting to click vs passive
+looking from gaze dynamics before a click. This is why every eye frame is recorded.
 
 Plan and sync options: `docs/click_intent_timing.md`.
 
@@ -42,8 +59,8 @@ Plan and sync options: `docs/click_intent_timing.md`.
       should remove most of the ~95-115 ms per sample the PNG writes block the loop.
       Needs `read()` to expose the frame's JPEG bytes, and `.jpg` in `image_path`.
 - [ ] ArUco on full 1080p is ~21 ms/frame (timed offline on saved session
-      frames, 2026-12-25; earlier estimate was ~45 ms). Lower priority than the
-      PNG saving. Try detecting on a downscaled frame and rescaling corners.
+      frames, 2026-12-25; earlier estimate was ~45 ms). Lower priority than
+      replacing the PNGs. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
 - [ ] Use the measured eye focal length (fx in `eye_intrinsics.json`) for
@@ -63,7 +80,8 @@ Plan and sync options: `docs/click_intent_timing.md`.
       timestamps. Matters for click-label timing / latency studies
 - [ ] Click-event labels for passive recording: host input timestamps (evdev
       events can be switched to CLOCK_MONOTONIC via EVIOCSCLOCKID) + click
-      x,y; pick eye frames in a window before each click
+      x,y, saved with each full-rate recording. Do it before recording much normal
+      computer use: click times can't be recovered later. Then pick eye frames in a window before each click
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
 - [ ] Reject corrupt MJPEG frames in the App. `nodrop=1` lets uvcvideo deliver
       frames it flags as corrupt: 3 in one handheld flash run (cables moving),
@@ -72,7 +90,8 @@ Plan and sync options: `docs/click_intent_timing.md`.
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
 - [ ] Moving-target recording: a dot that moves smoothly and jumps, over a
-      recording, with its position logged per screen refresh on the host clock.
+      ~2 min recording that one key starts and stops together with the dot. Log its
+      position per screen refresh on the host clock.
       ArUco markers stay up so gaze labels come from the scene frames. Eyes lag a
       moving dot, and jumps have a reaction time: label with care.
 - [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
