@@ -234,7 +234,8 @@ class App:
         for name, cam in (("eye", self.eye_cam), ("scene", self.scene_cam)):
             if cam is not None:
                 exp = cam.exposure_value()
-                info[name] = {"exposure_ms": None if exp is None else exp / 10.0,
+                info[name] = {**cam.capture_mode(),
+                              "exposure_ms": None if exp is None else exp / 10.0,
                               "timestamp_source": cam.last_timestamp_source,
                               "timestamp_clock": cam.timestamp_clock_info()}
         return info

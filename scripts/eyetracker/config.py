@@ -28,7 +28,12 @@ def _compute_eye_focal_length_px():
 
 EYE_CAM_FOCAL_LENGTH_PX = _compute_eye_focal_length_px()
 
-HIGH_FPS_MODE = False
+# Native mode requested from the eye cam (Linux; macOS keeps its default): MJPG at
+# EYE_CAM_RESOLUTION and this rate, the OV9281's maximum. Pinned so sessions stay
+# comparable. 100 fps, the driver default used until 2026-12-25, has the same
+# framing. Changing the mode can move the eye image, invalidates eye intrinsics /
+# extrinsics, and may change the timestamp offset (docs/timestamping.md).
+EYE_CAM_FPS = 120
 
 # Software vertical flip of the eye image (the camera has no hardware flip
 # control). Depends on how the camera sits in the headset mount: the Mac-era
@@ -58,7 +63,7 @@ EYE_UVC_ID = "0x0c45:0x6366"
 # cameras/exposure_settle.py) and keep it; an int = use exactly that. It then
 # only changes on request ('e' re-settles, ',' / '.' step by
 # EYE_EXPOSURE_STEP), never during a calibration. Longest usable exposure is
-# the frame period (99 at 100 fps).
+# the frame period (82 at 120 fps).
 EYE_EXPOSURE = None
 # Median gray the camera's own AE chose on the eye in well-calibrated sessions
 # (2026-09-23: 89-107; only the glint saturates).

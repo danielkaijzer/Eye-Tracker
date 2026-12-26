@@ -47,10 +47,12 @@ extrinsics jig and richer per-frame capture).
   "subject_id": null, "glasses": null, "headset_model_version": null, "kappa_deg": null,
   "software": { "pupil_detector": null, "pye3d": null, "app_git_sha": null },
   "screen":   { "width": w, "height": h },
-  "scene_cam":{ "width": w, "height": h, "fps": null, "identifier": null,
+  "scene_cam":{ "width": w, "height": h, "fps": 30.0, "identifier": null,
+                "native_width": w, "native_height": h, "pixel_format": "MJPG",
                 "exposure_ms": 33.2, "timestamp_source": "uvc_pts",
                 "timestamp_clock": "device clock ... MHz (... ppm), envelope residual ... ms" },
-  "eye_cam":  { "width": w, "height": h, "fps": null, "fov_deg": 80.0, "identifier": null,
+  "eye_cam":  { "width": w, "height": h, "fps": 120.6, "fov_deg": 80.0, "identifier": null,
+                "native_width": 640, "native_height": 480, "pixel_format": "MJPG",
                 "exposure_ms": 6.3, "timestamp_source": "uvc_pts", "timestamp_clock": "..." },
   "aruco":    { "dict_name": "...", "dict_id": n, "marker_px": n, "quiet_zone_px": n,
                 "ids": [...], "screen_centers": [[x, y], ...] },
@@ -69,6 +71,10 @@ Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a pla
 
 `phase` is `"calibration"`, `"validation"` (held out, never fitted) or `"recenter"`
 (one point, used to adjust the live calibration; `fit` is null for the last two).
+
+`fps` is measured from the frames the camera delivered, not how many the app used.
+`native_*` / `pixel_format` are the camera's own mode; eye `width` / `height` are the
+processed 640x480 frame. Sessions without them ran the eye cam at 640x480, 100 fps.
 
 ### `labels.csv` — per-sample ground truth
 `pupil_x` / `pupil_y` are sub-pixel, in the 640x480 eye image. Sessions up to
