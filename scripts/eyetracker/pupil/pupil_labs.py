@@ -4,7 +4,14 @@ from typing import Optional, Tuple
 
 import numpy as np
 
+from scripts.eyetracker.config import PUPIL_MAX_DIAMETER_PX
 from scripts.eyetracker.pupil.base import PupilDetector, PupilSample
+
+
+def make_detector_2d():
+    """The 2D pupil detector with this rig's settings, for live and offline use."""
+    from pupil_detectors import Detector2D
+    return Detector2D({"pupil_size_max": PUPIL_MAX_DIAMETER_PX})
 
 
 class PupilLabsDetector(PupilDetector):
@@ -26,11 +33,10 @@ class PupilLabsDetector(PupilDetector):
     def _ensure_initialized(self):
         if self._det3d is not None:
             return
-        from pupil_detectors import Detector2D
         from pye3d.detector_3d import CameraModel, Detector3D, DetectorMode
         self._camera = CameraModel(focal_length=self.focal_length_px,
                                    resolution=self.resolution)
-        self._det2d = Detector2D()
+        self._det2d = make_detector_2d()
         mode = DetectorMode.blocking if self.long_term_blocking else DetectorMode.async_
         self._det3d = Detector3D(camera=self._camera, long_term_mode=mode)
 

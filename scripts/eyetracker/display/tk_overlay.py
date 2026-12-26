@@ -280,21 +280,15 @@ class TkCalibrationOverlay(CalibrationOverlay):
         self._draw_aruco_corners()
         fixed = set(self._canvas.find_all())
         self._draw_target(x, y)
-        self._target_ring = self._canvas.create_oval(
-            x - 38, y - 38, x + 38, y + 38, outline="#ff2020", width=5,
-            state="hidden")
         for item in set(self._canvas.find_all()) - fixed:
             self._canvas.addtag_withtag("target", item)
         self._target_xy = (x, y)
 
-    def move_target(self, x: int, y: int, warn: bool = False) -> None:
-        """Move the bullseye and flush it to the X server. `warn` rings it red
-        (visible without looking away): pupil lost or a marker not seen."""
+    def move_target(self, x: int, y: int) -> None:
+        """Move the bullseye and flush it to the X server."""
         ox, oy = self._target_xy
         self._canvas.move("target", x - ox, y - oy)
         self._target_xy = (x, y)
-        self._canvas.itemconfigure(self._target_ring,
-                                   state="normal" if warn else "hidden")
         self._root.update_idletasks()
 
     def _draw_active_indicators(self, x: int, y: int, routine) -> None:

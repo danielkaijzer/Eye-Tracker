@@ -117,6 +117,11 @@ DISPLAY_HEIGHT = 480
 # Clean pupils typically score > 0.8; 0.25 is permissive.
 CONF_THRESH = 0.25
 
+# Largest pupil the 2D detector accepts (long axis, px in the 640x480 image). The
+# library's default of 100 silently rejected pupils that open wide in a dark room
+# (97-110 px on the rig); the iris is ~200 px.
+PUPIL_MAX_DIAMETER_PX = 150
+
 # Outlier rejection on pupil center. A fast saccade to an extreme-gaze
 # angle moves the pupil ~200-300 px in a single 30fps frame, so the
 # threshold needs to accommodate that — only catches catastrophic flips.

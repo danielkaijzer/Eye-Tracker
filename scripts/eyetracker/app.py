@@ -104,10 +104,11 @@ class App:
         self._last_gate_log_ts: float = 0.0
         self.recorder: Optional[StreamRecorder] = None    # set while recording
         # Moving-target process, while one runs, and how many of its scene
-        # frames had all four markers (needed to label them).
+        # frames had all four markers / a pupil (needed to label them).
         self._target_proc: Optional[subprocess.Popen] = None
         self._target_frames = 0
         self._target_frames_ok = 0
+        self._target_pupil_ok = 0
 
     # ---- entry point --------------------------------------------------------
 
@@ -464,7 +465,7 @@ class App:
         self._start_recording(phase="moving_target")
         if self.recorder is None:
             return
-        self._target_frames = self._target_frames_ok = 0
+        self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
         cmd = [sys.executable, "-m", "scripts.eyetracker.moving_target",
                self.recorder.session_dir]
         white = getattr(self.overlay, "marker_white_level", None)
@@ -478,6 +479,7 @@ class App:
         markers = self.target_mapper.last_marker_count
         self._target_frames += 1
         self._target_frames_ok += markers == 4
+        self._target_pupil_ok += self.last_pupil_center is not None
         if self.last_pupil_center is None:
             status = "pupil not detected"
         elif markers < 4:
@@ -500,9 +502,10 @@ class App:
         except subprocess.TimeoutExpired:
             proc.kill()
             code = proc.wait()
-        print(f"[target] {'finished' if code == 0 else 'stopped early'}; all 4 "
-              f"markers seen in {self._target_frames_ok} of {self._target_frames} "
-              "checked scene frames")
+        n = max(self._target_frames, 1)
+        print(f"[target] {'finished' if code == 0 else 'stopped early'}; pupil "
+              f"found in {100 * self._target_pupil_ok / n:.0f}% and all 4 markers "
+              f"in {100 * self._target_frames_ok / n:.0f}% of checked frames")
 
     def _stop_recording(self) -> None:
         if self._target_proc is not None:
