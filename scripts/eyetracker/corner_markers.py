@@ -7,17 +7,27 @@ has no Tk loop outside calibration:
 
     python -m scripts.eyetracker.corner_markers <recording session dir>
 
-Writes markers.json, and closes when stdin does, so it can't outlive the App.
+The App sends the corners the scene camera can't see on stdin ("TL TR", or an
+empty line). If any stay lost for a while, a line at the top of the screen says
+which, and which way to move the head. It draws the eyes, so when it was shown is
+logged in hints.csv. Also writes markers.json. Closes when stdin does, so it
+can't outlive the App.
 The ids differ from the calibration markers', which can be on screen too.
 """
 import argparse
 import base64
+import csv
 import ctypes as C
 import json
 import os
 import sys
 import threading
+import time
 import tkinter as tk
+from typing import Iterable
+
+import cv2
+import numpy as np
 
 from scripts.eyetracker.config import (
     ARUCO_DICT_NAME,
@@ -30,7 +40,57 @@ from scripts.eyetracker.config import (
 from scripts.eyetracker.scene.aruco_dict import generate_marker_png
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
+CORNERS = ("TL", "TR", "BR", "BL")      # same order as CORNER_MARKER_IDS
+_CORNER_NAMES = {"TL": "top left", "TR": "top right",
+                 "BR": "bottom right", "BL": "bottom left"}
+HINT_AFTER_S = 1.5      # ignore glances away
+HINT_CLEAR_S = 0.4
+HINTS_CSV_HEADER = ["ts", "text"]
+
 _SHAPE_INPUT = 2
+
+
+def hint_text(missing: Iterable[str]) -> str:
+    """What to tell the user about the corners the scene camera can't see."""
+    missing = [c for c in CORNERS if c in set(missing)]
+    if not missing:
+        return ""
+    if len(missing) == 4:
+        return "Scene camera can't see the screen"
+    turns = [word for side, word in (("T", "up"), ("B", "down"), ("L", "left"),
+                                     ("R", "right"))
+             if all(side in c for c in missing)]
+    lost = "Marker lost: " + ", ".join(_CORNER_NAMES[c] for c in missing)
+    return lost + (f". Turn head {' and '.join(turns)}" if turns else "")
+
+
+class HintTimer:
+    """Turns the raw per-check hint into a steady one: shown after it has been
+    needed for HINT_AFTER_S, cleared after HINT_CLEAR_S without need."""
+
+    def __init__(self):
+        self.shown = ""
+        self._changed_at = None
+
+    def update(self, wanted: str, now: float) -> str:
+        if bool(wanted) == bool(self.shown):
+            self._changed_at = None
+            self.shown = wanted         # corners changed: just update the text
+        elif self._changed_at is None:
+            self._changed_at = now
+        elif now - self._changed_at >= (HINT_AFTER_S if wanted else HINT_CLEAR_S):
+            self.shown, self._changed_at = wanted, None
+        return self.shown
+
+
+def _text_png(text: str) -> bytes:
+    """Drawn with OpenCV: conda's Tk only has tiny bitmap fonts."""
+    font, scale, thick, pad = cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2, 14
+    (tw, th), base = cv2.getTextSize(text, font, scale, thick)
+    img = np.zeros((th + base + 6, tw + 2 * pad, 3), np.uint8)
+    cv2.putText(img, text, (pad, th + 4), font, scale, (0, 176, 255), thick,
+                cv2.LINE_AA)
+    return cv2.imencode(".png", img)[1].tobytes()
 
 
 class _ClickThrough:
@@ -104,16 +164,52 @@ def run(session_dir: str, white: int) -> None:
                                       layout.screen_anchor_points().items()}}, f)
 
     closed = threading.Event()
-    threading.Thread(target=lambda: (sys.stdin.read(), closed.set()),
-                     daemon=True).start()
+    missing = [""]
+
+    def read_status():
+        for line in sys.stdin:
+            missing[0] = line
+        closed.set()
+
+    threading.Thread(target=read_status, daemon=True).start()
+
+    # The hint sits in the desktop's top bar, over the clock.
+    hint = tk.Toplevel(root, bg="black")
+    hint.withdraw()
+    hint.overrideredirect(True)
+    label = tk.Label(hint, bd=0, highlightthickness=0)
+    label.pack()
+    timer, last = HintTimer(), ""
+    log_file = open(os.path.join(session_dir, "hints.csv"), "w", newline="")
+    log = csv.writer(log_file)
+    log.writerow(HINTS_CSV_HEADER)
 
     def tick():
+        nonlocal last
         if closed.is_set():
+            log_file.close()
             root.destroy()
             return
-        for win in windows:
+        text = timer.update(hint_text(missing[0].split()), time.monotonic())
+        if text != last:
+            last = text
+            if text:
+                label.image = tk.PhotoImage(
+                    master=root, data=base64.b64encode(_text_png(text)))
+                label.config(image=label.image)
+                hint.update_idletasks()
+                hint.geometry(f"+{(w - hint.winfo_reqwidth()) // 2}+0")
+                hint.deiconify()
+                hint.update()
+                click_through.apply(hint.winfo_id())
+            else:
+                hint.withdraw()
+                hint.update()
+            log.writerow([f"{time.monotonic():.3f}", text])
+            log_file.flush()
+        for win in windows + ([hint] if text else []):
             win.lift()                  # menus and popups can land on top
-        root.after(500, tick)
+        root.after(200, tick)
 
     tick()
     root.mainloop()

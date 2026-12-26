@@ -13,6 +13,7 @@ from scripts.eyetracker.config import (
     CORNER_MARKER_PX,
     CORNER_MARKER_ZONE_PX,
 )
+from scripts.eyetracker.corner_markers import CORNERS, HintTimer, hint_text
 
 
 def _app(recording=True):
@@ -52,7 +53,30 @@ def test_ids_differ_from_calibration_and_cells_are_whole_pixels():
     assert (CORNER_MARKER_ZONE_PX - CORNER_MARKER_PX) % 2 == 0
 
 
+def test_hint_names_the_corner_and_the_direction():
+    assert hint_text([]) == ""
+    assert hint_text(["TR", "TL"]) == ("Marker lost: top left, top right. "
+                                       "Turn head up")
+    assert hint_text(["BR"]).endswith("Turn head down and right")
+    assert "Turn" not in hint_text(["TL", "BR"])
+    assert hint_text(CORNERS) == "Scene camera can't see the screen"
+
+
+def test_hint_waits_and_does_not_flicker():
+    t = HintTimer()
+    assert t.update("a", 0.0) == "" and t.update("a", 1.0) == ""
+    assert t.update("", 1.2) == ""          # a glance away: starts over
+    assert t.update("a", 1.4) == "" and t.update("a", 2.8) == ""
+    assert t.update("a", 2.95) == "a"
+    assert t.update("b", 3.0) == "b"        # other corner: text follows
+    assert t.update("", 3.1) == "b"         # one good check isn't enough
+    assert t.update("b", 3.2) == "b" and t.update("", 3.3) == "b"
+    assert t.update("", 3.75) == ""
+
+
 if __name__ == "__main__":
+    test_hint_names_the_corner_and_the_direction()
+    test_hint_waits_and_does_not_flicker()
     test_hidden_when_a_calibration_starts()
     test_not_shown_without_a_recording()
     test_ids_differ_from_calibration_and_cells_are_whole_pixels()

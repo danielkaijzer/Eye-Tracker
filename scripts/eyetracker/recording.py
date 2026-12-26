@@ -128,6 +128,7 @@ class StreamRecorder:
         self._clicks: Optional[ClickLogger] = None
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.session_dir: Optional[str] = None
+        self.phase: Optional[str] = None
 
     @property
     def is_recording(self) -> bool:
@@ -150,6 +151,7 @@ class StreamRecorder:
         name = f"session_{time.strftime('%Y%m%d_%H%M%S')}"
         self.session_dir = os.path.join(root, name)
         os.makedirs(self.session_dir)
+        self.phase = phase
         info = self._camera_info()
         self._meta = {
             "session_id": name,

@@ -27,6 +27,8 @@ from scripts.eyetracker.pupil.base import PupilDetector
 from scripts.eyetracker.pupil.gating import ConfidenceGate, JumpGate
 from scripts.eyetracker.cameras.exposure_settle import settle_exposure
 from scripts.eyetracker.config import (
+    CORNER_CHECK_S,
+    CORNER_MARKER_IDS,
     EXPOSURE_STEP_COARSE,
     EXPOSURE_STEP_FINE,
     EYE_EXPOSURE,
@@ -34,6 +36,8 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE_TARGET_MEDIAN,
 )
 from scripts.eyetracker.recording import StreamRecorder
+from scripts.eyetracker.corner_markers import CORNERS
+from scripts.eyetracker.scene.aruco_dict import detect_markers
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
 
@@ -108,6 +112,9 @@ class App:
         self._target_proc: Optional[subprocess.Popen] = None
         # Corner-marker process, during a plain ('w') recording.
         self._markers_proc: Optional[subprocess.Popen] = None
+        self._markers_checked_ts = 0.0
+        self._markers_checks = 0
+        self._markers_checks_ok = 0
         self._target_frames = 0
         self._target_frames_ok = 0
         self._target_pupil_ok = 0
@@ -205,6 +212,8 @@ class App:
                         self.last_scene_frame if detect else None)
                     if self._target_proc is not None:
                         self._send_target_status()
+                    if self._markers_proc is not None:
+                        self._check_corner_markers()
 
                     gaze_xy = None
                     if self.mapper.is_fitted() and not self.routine.is_active:
@@ -405,6 +414,7 @@ class App:
         elif key == 'w':
             if self.recorder is None:
                 self._start_recording()
+                self._markers_checks = self._markers_checks_ok = 0
                 self._show_corner_markers()
             else:
                 self._stop_recording()
@@ -486,6 +496,23 @@ class App:
                 and self._markers_proc is None and sys.platform.startswith("linux")):
             self._markers_proc = self._marker_process("corner_markers")
 
+    def _check_corner_markers(self) -> None:
+        """Every so often, tell the marker process which corners the scene
+        camera can't see. Not every frame: detection costs ~20 ms."""
+        now = time.monotonic()
+        if now - self._markers_checked_ts < CORNER_CHECK_S:
+            return
+        self._markers_checked_ts = now
+        _, ids = detect_markers(self.last_scene_frame)
+        found = set() if ids is None else set(ids.ravel().tolist())
+        missing = [c for c, i in zip(CORNERS, CORNER_MARKER_IDS) if i not in found]
+        self._markers_checks += 1
+        self._markers_checks_ok += not missing
+        try:
+            self._markers_proc.stdin.write(" ".join(missing) + "\n")
+        except OSError:
+            pass    # it exited (its message is on the terminal)
+
     def _hide_corner_markers(self) -> None:
         if self._markers_proc is not None:
             self._end_process(self._markers_proc)
@@ -544,6 +571,10 @@ class App:
                   + (f". STOPPED EARLY: {s['error']}" if s["error"] else ""))
         if recorder.click_count is not None:
             print(f"[record] {recorder.click_count} mouse clicks")
+        if recorder.phase == "recording" and self._markers_checks:
+            print(f"[record] all 4 corner markers seen in "
+                  f"{100 * self._markers_checks_ok / self._markers_checks:.0f}% "
+                  "of checks")
 
     # ---- exposure controls ---------------------------------------------------
 

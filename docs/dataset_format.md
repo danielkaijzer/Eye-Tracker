@@ -107,6 +107,10 @@ markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mi
 with the calibration's 0-3. They're hidden while a calibration runs. Use them to map
 screen positions such as clicks into the scene image.
 
+`hints.csv` (same recordings): `ts, text`, a row each time the "marker lost" message at
+the top of the screen appears, changes or clears (empty text). It draws the eyes, so
+leave those moments out of anything about natural gaze.
+
 Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was
   sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`

@@ -150,6 +150,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   A live 85 s recording still lost 6 of 10,266 in one 0.7 s burst, cause unproven
   (likely a busy CPU). The grabber now skips decoding when it's behind: under heavy
   artificial load the longest stall fell from 65-71 ms to 33-39 ms.
+- 2026-12-25 · Corner markers are 48 px: frames from a real 72 px browsing session, shrunk
+  to match, kept 98.6% of the markers found (60 px 99.4%, 36 px 97.5%), so size barely
+  matters next to the screen leaving the scene view. → `config.CORNER_MARKER_PX`
 - 2026-12-25 · Corner markers can be small: scene frames shrunk to mimic a 72 px marker
   still had all four in 99.3% (120 px: 100%, 48 px: 98%). Offline estimate, with a
   dark screen behind them. In real use all four were found in 58% of frames and two or
