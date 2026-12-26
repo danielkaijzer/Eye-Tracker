@@ -164,12 +164,14 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         fit_on_finish=False,  # collect-only; never touches the live fit
         label="validation",
     )
+    cnn = _load_cnn()
     recenter_routine = CalibrationRoutine(
         pattern=CenterPattern(),
         collector=SampleCollector(**collector_kwargs),
         target_mapper=target_mapper,
         mapper=mapper,
         recenter=True,
+        cnn=cnn,
         label="one-point recenter",
     )
     return App(
@@ -192,7 +194,7 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         recenter_routine=recenter_routine,
         overlay=TkCalibrationOverlay(target_mapper=target_mapper),
         display=CvDisplay(with_scene=True),
-        cnn=_load_cnn(),
+        cnn=cnn,
         cnn_smoother=OneEuroSmoother(min_cutoff=GAZE_MIN_CUTOFF,
                                      beta=GAZE_BETA,
                                      d_cutoff=GAZE_D_CUTOFF),

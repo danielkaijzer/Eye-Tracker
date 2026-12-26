@@ -429,7 +429,7 @@ class App:
                 self._start_calibration(self.validation_routine)
         elif key == 'o':
             if not self.routine.is_active:
-                if self.mapper.is_fitted():
+                if self.mapper.is_fitted() or self.cnn is not None:
                     self._start_calibration(self.recenter_routine)
                 else:
                     print("Nothing to recenter — calibrate ('c') or load "
@@ -660,6 +660,9 @@ class App:
     def _handle_load(self) -> None:
         load_calibration_state(self.mapper)
         self.smoother.reset()
+        if self.cnn is not None:        # 'l' undoes a recenter
+            self.cnn.offset = np.zeros(2)
+            self.cnn_smoother.reset()
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
         self._hide_corner_markers()     # they'd cover the calibration's own

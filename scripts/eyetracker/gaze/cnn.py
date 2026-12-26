@@ -45,6 +45,7 @@ class CnnGaze:
         self._model = GazeNet(self.size[1], self.size[0])
         self._model.load_state_dict(saved["model"])
         self._model.eval()
+        self.offset = np.zeros(2)       # one-point recenter; not saved
 
     def predict(self, gray_frame: np.ndarray) -> Tuple[float, float]:
         """Gaze as a fraction of the scene image, from the App's whole (640x480)
@@ -53,5 +54,10 @@ class CnnGaze:
         small = cv2.resize(gray_frame, self.size, interpolation=cv2.INTER_AREA)
         with torch.inference_mode():
             x = torch.from_numpy(small)[None, None].float() / 255
-            u, v = self._model(x)[0].tolist()
-        return u, v
+            u, v = self._model(x)[0].numpy() + self.offset
+        return float(u), float(v)
+
+    def recenter(self, error: np.ndarray) -> None:
+        """Remove an error (predicted - true, in predict()'s units) from every
+        later prediction, on top of any earlier recenter."""
+        self.offset = self.offset - error

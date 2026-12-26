@@ -36,8 +36,8 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       branch; needs a run with the headset on, checking for lost eye frames.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat: 62 px median on
       unseen sittings (findings)
-- [ ] Make the `o` key recenter the CNN too: subtract the median error at one central
-      point, redone every session (simulated: 55-63 → 44-48 px, findings)
+- [ ] `o` recenters the CNN too (`live-cnn`): done on the branch; needs a run with the
+      headset on. Simulated gain: 55-63 → 44-48 px (findings)
 
 ## Click-intent data
 
