@@ -5,8 +5,9 @@
 Needs torch, numpy, pandas and opencv-contrib-python, no cameras. For each fold
 (gaze_dataset.sitting_folds) it trains on the other sittings and reports the error
 on the held-out ones, next to a quadratic fitted from pupil position on the same
-split. Then it trains on everything and saves that model. The number of epochs is
-fixed, not picked by the held-out error, which would flatter the result.
+split. Those held-out predictions go to a CSV next to the model. Then it trains on
+everything and saves that model. The number of epochs is fixed, not picked by the
+held-out error, which would flatter the result.
 
 Images are shifted at random while training, with the gaze unchanged: that's
 roughly what a headset sitting slightly differently does.
@@ -109,21 +110,27 @@ def main() -> None:
     gaze = torch.from_numpy(data.gaze).to(device)
     scale = torch.from_numpy(data.scene_size[0]).to(device)
     truth = s[["scene_x", "scene_y"]].to_numpy()
+    cnn, poly = np.full(truth.shape, np.nan), np.full(truth.shape, np.nan)
     cnn_err, poly_err = np.full(len(s), np.nan), np.full(len(s), np.nan)
     print("\nError on sittings not trained on, median px:")
     for f, (tr, te) in enumerate(sitting_folds(s, a.folds)):
         start = time.monotonic()
         i, j = tr.index.to_numpy(), te.index.to_numpy()
         model = train(images[i], gaze[i], scale, a.epochs)
-        out = (predict(model, images[j]) * scale).cpu().numpy()
-        cnn_err[j] = np.linalg.norm(out - truth[j], axis=1)
-        poly_err[j] = np.linalg.norm(polynomial(tr, te) - truth[j], axis=1)
+        cnn[j] = (predict(model, images[j]) * scale).cpu().numpy()
+        poly[j] = polynomial(tr, te)
+        cnn_err[j] = np.linalg.norm(cnn[j] - truth[j], axis=1)
+        poly_err[j] = np.linalg.norm(poly[j] - truth[j], axis=1)
         print(f"  fold {f + 1}: CNN {np.median(cnn_err[j]):4.0f}   polynomial "
               f"{np.median(poly_err[j]):4.0f}   sittings "
               f"{sorted(te['sitting'].unique().tolist())}, {len(j)} samples, "
               f"{time.monotonic() - start:.0f} s", flush=True)
     print(f"  all:    CNN {np.median(cnn_err):4.0f}   polynomial "
           f"{np.median(poly_err):4.0f}")
+    held_out = os.path.splitext(out_path)[0] + "_held_out.csv"
+    s[["session", "sitting", "source", "time", "scene_x", "scene_y", "pupil_x",
+       "pupil_y"]].assign(cnn_x=cnn[:, 0], cnn_y=cnn[:, 1], poly_x=poly[:, 0],
+                          poly_y=poly[:, 1]).to_csv(held_out, index=False)
 
     model = train(images, gaze, scale, a.epochs)
     torch.save({"model": {k: v.cpu() for k, v in model.state_dict().items()},

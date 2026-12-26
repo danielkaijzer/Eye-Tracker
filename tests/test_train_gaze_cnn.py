@@ -66,6 +66,8 @@ def test_command_saves_a_model_that_loads(tmp_path, monkeypatch, capsys):
                                       "--epochs", "1"])
     T.main()
     assert "polynomial" in capsys.readouterr().out
+    held_out = pd.read_csv(tmp_path / "gaze_cnn_held_out.csv")
+    assert len(held_out) == 200 and held_out.notna().all(axis=None)
     saved = torch.load(tmp_path / "gaze_cnn.pt", weights_only=True)
     model = T.GazeNet(*saved["image_size"][::-1])
     model.load_state_dict(saved["model"])
