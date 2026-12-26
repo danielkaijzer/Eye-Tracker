@@ -15,7 +15,8 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Try click logging with real clicks, then merge (`click-logging`)
+2. Try click logging with real clicks, then merge (`click-logging`,
+   then `corner-markers`)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
@@ -80,6 +81,10 @@ Plan and sync options: `docs/click_intent_timing.md`.
       timestamps. Matters for click-label timing / latency studies
 - [ ] Mouse clicks in full-rate recordings (`click-logging`, `clicks.csv`): done on the
       branch; needs one recording with real clicks.
+- [ ] Click-through corner markers in `w` recordings (`corner-markers`): done on the
+      branch; needs one recording with the headset on.
+- [ ] Map clicks into the scene image through the corner markers, and check how close
+      gaze is to the click. Then use fewer than 4 markers when some are out of view.
 - [ ] Pick eye frames in a window before each click, plus matching no-click windows.
       Skip clicks on the camera windows.
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)

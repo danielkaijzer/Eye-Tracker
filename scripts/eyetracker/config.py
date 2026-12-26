@@ -236,3 +236,10 @@ ARUCO_IDS = (0, 1, 2, 3)
 ARUCO_WHITE_LEVEL = 255
 ARUCO_WHITE_STEP = 15
 ARUCO_WHITE_MIN = 60
+
+# Smaller click-through markers shown during 'w' recordings (corner_markers.py).
+# Same corner order, other ids. At 72 px all four were still found in 99% of saved
+# scene frames shrunk to match (120 px: 100%, 48 px: 98%, 40 px: 95%).
+CORNER_MARKER_IDS = (4, 5, 6, 7)
+CORNER_MARKER_PX = 72               # 12 px per cell
+CORNER_MARKER_ZONE_PX = 84

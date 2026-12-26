@@ -99,6 +99,11 @@ got it), `button` (1 left, 2 middle, 3 right, 8/9 side; the wheel isn't logged),
 on the camera windows, e.g. to focus them before pressing `w`. `metadata.json`
 `clicks` has the press count and screen size; null if clicks weren't logged.
 
+`markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
+markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
+with the calibration's 0-3. They're hidden while a calibration runs. Use them to map
+screen positions such as clicks into the scene image.
+
 Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was
   sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`

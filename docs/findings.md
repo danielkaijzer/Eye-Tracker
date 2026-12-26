@@ -137,6 +137,15 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - 2026-06-08 · uvc-util reports success even when a camera ignores or clamps a
   write, so every set is read back. On macOS, OpenCV can't set exposure at all.
   → `cameras/uvc_util.py`
+- 2026-12-25 · Eye frames were lost when pupil detection held Python's GIL: it stalled
+  the capture thread for up to 109 ms, and the default 4 driver buffers cover only
+  33 ms at 120 fps. Detection now runs in its own process and the queue is 10 buffers
+  (~83 ms): longest stall ~20 ms, 0 gaps in 6 short App recordings (10 gaps in
+  6 before). → `pupil/process.py`
+- 2026-12-25 · Corner markers can be small: scene frames shrunk to mimic a 72 px marker
+  still had all four in 99.3% (120 px: 100%, 48 px: 98%). Offline estimate, with a
+  dark screen behind them. Tk wraps a toplevel in a second window once shown; clear
+  the input region of both or it still catches clicks. → `corner_markers.py`
 
 ## Timing and sync
 

@@ -106,6 +106,8 @@ class App:
         # Moving-target process, while one runs, and how many of its scene
         # frames had all four markers / a pupil (needed to label them).
         self._target_proc: Optional[subprocess.Popen] = None
+        # Corner-marker process, during a plain ('w') recording.
+        self._markers_proc: Optional[subprocess.Popen] = None
         self._target_frames = 0
         self._target_frames_ok = 0
         self._target_pupil_ok = 0
@@ -243,6 +245,8 @@ class App:
             # which is the "image pyimageN doesn't exist" crash.
             if was_calibration_active and not self.routine.is_active:
                 self.overlay.close()
+                if self.recorder is not None:
+                    self._show_corner_markers()
                 # Reset the gaze smoother so the new fit starts clean.
                 self.smoother.reset()
 
@@ -401,6 +405,7 @@ class App:
         elif key == 'w':
             if self.recorder is None:
                 self._start_recording()
+                self._show_corner_markers()
             else:
                 self._stop_recording()
         elif key == 's':
@@ -454,6 +459,38 @@ class App:
             return
         self.recorder = recorder
 
+    def _marker_process(self, module: str) -> subprocess.Popen:
+        """Start a screen-drawing helper for the current recording. It quits
+        when its stdin closes."""
+        cmd = [sys.executable, "-m", f"scripts.eyetracker.{module}",
+               self.recorder.session_dir]
+        white = getattr(self.overlay, "marker_white_level", None)
+        if white is not None:
+            cmd += ["--white", str(white)]
+        return subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True, bufsize=1)
+
+    @staticmethod
+    def _end_process(proc: subprocess.Popen) -> int:
+        try:
+            proc.stdin.close()      # tells it to quit
+        except OSError:
+            pass
+        try:
+            return proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            return proc.wait()
+
+    def _show_corner_markers(self) -> None:
+        if (self.recorder is not None and self.scene_cam is not None
+                and self._markers_proc is None and sys.platform.startswith("linux")):
+            self._markers_proc = self._marker_process("corner_markers")
+
+    def _hide_corner_markers(self) -> None:
+        if self._markers_proc is not None:
+            self._end_process(self._markers_proc)
+            self._markers_proc = None
+
     def _start_moving_target(self) -> None:
         """Record while a dot moves around the screen (moving_target.py)."""
         if self.routine.is_active or self.recorder is not None:
@@ -466,13 +503,7 @@ class App:
         if self.recorder is None:
             return
         self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
-        cmd = [sys.executable, "-m", "scripts.eyetracker.moving_target",
-               self.recorder.session_dir]
-        white = getattr(self.overlay, "marker_white_level", None)
-        if white is not None:
-            cmd += ["--white", str(white)]
-        self._target_proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
-                                             text=True, bufsize=1)
+        self._target_proc = self._marker_process("moving_target")
 
     def _send_target_status(self) -> None:
         """Tell the dot's process whether this frame is usable."""
@@ -493,15 +524,7 @@ class App:
 
     def _end_target_process(self) -> None:
         proc, self._target_proc = self._target_proc, None
-        try:
-            proc.stdin.close()      # tells it to quit
-        except OSError:
-            pass
-        try:
-            code = proc.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            code = proc.wait()
+        code = self._end_process(proc)
         n = max(self._target_frames, 1)
         print(f"[target] {'finished' if code == 0 else 'stopped early'}; pupil "
               f"found in {100 * self._target_pupil_ok / n:.0f}% and all 4 markers "
@@ -510,6 +533,7 @@ class App:
     def _stop_recording(self) -> None:
         if self._target_proc is not None:
             self._end_target_process()
+        self._hide_corner_markers()
         if self.recorder is None:
             return
         recorder, self.recorder = self.recorder, None
@@ -568,6 +592,7 @@ class App:
         self.smoother.reset()
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
+        self._hide_corner_markers()     # they'd cover the calibration's own
         self.routine = routine
         sw, sh = self.overlay.open()
         self.target_mapper.set_screen_size(sw, sh)
