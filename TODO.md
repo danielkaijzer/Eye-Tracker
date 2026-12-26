@@ -18,7 +18,7 @@ In order; details in the items below. Update this list at every milestone.
 2. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
-5. Run the trained CNN live in the App; retrain (`docs/training.md`) as recordings are added
+5. Retrain the CNN (`docs/training.md`) as recordings are added; the 2026-12-26 sitting isn't in it yet
 
 ## Linux port
 
@@ -32,12 +32,11 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Trained model live in the App next to the polynomial (`live-cnn`): done on the
-      branch; needs a run with the headset on, checking for lost eye frames.
+- [x] Trained model live in the App next to the polynomial (`live-cnn`, #63): tested with
+      the headset on, 0 missing frames (findings)
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat: 62 px median on
       unseen sittings (findings)
-- [ ] `o` recenters the CNN too (`live-cnn`): done on the branch; needs a run with the
-      headset on. Simulated gain: 55-63 → 44-48 px (findings)
+- [x] `o` recenters the CNN too (`live-cnn`, #63): 55 → 35 px on a live sitting (findings)
 
 ## Click-intent data
 
