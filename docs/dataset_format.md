@@ -3,7 +3,7 @@
 The pipeline records calibration/collection sessions as a **dataset of record** for
 later analysis and CNN training. Each artifact uses the format that fits its job —
 JSON for small structured/provenance data, CSV for append-during-capture sample
-rows, image files for frames, Parquet only at consumption time.
+rows, image files for frames.
 
 ## Layout
 
@@ -14,7 +14,6 @@ data/calibration/
     labels.csv               # one row per accepted sample
     fixNN_sampleNN.png       # eye-cam frame
     fixNN_sampleNN_scene.png # scene-cam frame
-  combined.parquet           # planned: cache for whole-dataset training loads
 data/recordings/             # full-rate recordings (key 'w'); may be a symlink
   session_<ts>/
     metadata.json
@@ -192,9 +191,13 @@ resized to 640x480), not the camera's native mode.
 - `load_session(dir) -> (metadata, DataFrame)` — one session.
 - `session_dirs(root)` — list every `session_<ts>/` under a root.
 
-Planned (TODO in `dataset.py`, build with the CNN training loop): `load_all` to
-concatenate all sessions + cache `combined.parquet`, and an image-loading layer that
-joins each row's `image_path` to its eye frame.
+`scripts/eyetracker/gaze_dataset.py` (CNN training):
+- `load_samples()`: one table of every eye image with a known gaze point, from the
+  calibration sessions and the labeled moving-target recordings.
+- `sitting_folds(samples)`: train/test splits that keep each sitting whole. Sessions
+  under 15 min apart count as one sitting, since the headset may not have moved.
+- `GazeDataset(samples)`: decoded, resized images and gaze as a fraction of the scene
+  image; usable in a torch `DataLoader`.
 
 `scripts/extras/measure_gaze_accuracy.py --session <dir>` refits the polynomial from
 a session and reports LOO error in px and degrees.
