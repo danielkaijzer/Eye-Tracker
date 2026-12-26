@@ -14,8 +14,8 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Quick calibration at 120 fps, then merge (`pin-eye-mode`)
-2. Full-rate stream recorder + moving-target sessions for CNN data (Timestamping)
+1. Moving-target recording sessions for CNN data (Timestamping)
+2. Log mouse clicks during recordings (Timestamping)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 
@@ -37,18 +37,16 @@ Plan and sync options: `docs/click_intent_timing.md`.
 
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
-- [ ] Save calibration PNGs on a background thread. Writing the scene + eye
-      images blocks the loop for ~95-115 ms per sample, most of what's left.
-      Aborted/rejected points delete their images, so pending writes must
-      finish or be cancelled first. Lower PNG compression didn't help.
+- [ ] Save the cameras' original JPEGs for calibration samples instead of PNGs:
+      ~15x smaller with nothing lost (the PNGs are decoded camera JPEGs), and it
+      should remove most of the ~95-115 ms per sample the PNG writes block the loop.
+      Needs `read()` to expose the frame's JPEG bytes, and `.jpg` in `image_path`.
 - [ ] ArUco on full 1080p is ~21 ms/frame (timed offline on saved session
       frames, 2026-12-25; earlier estimate was ~45 ms). Lower priority than the
       PNG saving. Try detecting on a downscaled frame and rescaling corners.
 - [ ] Jetson power mode: currently 15W; try `sudo nvpmodel -m 2` (MAXN_SUPER)
 - [ ] Main loop consumes the latest eye frame; scene frames matched by timestamp
-- [ ] Pin the eye cam mode (`pin-eye-mode`): 640x480 MJPG at 120 fps. Done on the
-      branch; needs one live calibration.
-- [ ] Then use the measured eye focal length (fx in `eye_intrinsics.json`) for
+- [ ] Use the measured eye focal length (fx in `eye_intrinsics.json`) for
       pye3d and `metadata.json` instead of `EYE_CAM_FOV_DEG` (80°, the old Sonix
       lens)
 
@@ -73,9 +71,12 @@ Plan and sync options: `docs/click_intent_timing.md`.
       (`CAP_PROP_CONVERT_RGB=0` + `cv2.imdecode`) only catches truncation;
       catching mid-frame loss needs a strict decoder (libturbojpeg +
       PyTurboJPEG, `TJFLAG_STOPONWARNING`).
-- [ ] Record the full eye + scene streams with timestamps (not just
-      calibration samples), every eye frame at 120 fps: a recorder on the `cameras/` grabber threads that
-      logs per-frame ts (the old eye-only MP4 `record.py` was removed)
+- [ ] Moving-target recording: a dot that moves smoothly and jumps, over a
+      recording, with its position logged per screen refresh on the host clock.
+      ArUco markers stay up so gaze labels come from the scene frames. Eyes lag a
+      moving dot, and jumps have a reaction time: label with care.
+- [ ] Storage: ~27 GB/h, kept as original JPEGs. Pick an external drive for finished
+      recordings (plus a second copy); `data/recordings` can be a symlink.
 - [ ] Offline tool: align eye + scene + stimulus streams from logged timestamps
 - [ ] Multi-machine / other devices (EEG etc.): LSL on top of these timestamps.
       Not needed on one host.
@@ -100,8 +101,8 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
         corners let it be backfilled for every session once intrinsics exist.
       - Per sample, not per fixation, so head motion during capture shows up
       - Update `docs/dataset_format.md` + a test
-- [ ] Eye↔scene extrinsics on the rig, once `pin-eye-mode` is merged: eye intrinsics
-      only hold for one native mode + crop. Laser-print the
+- [ ] Eye↔scene extrinsics on the rig (eye intrinsics only hold for the pinned
+      native mode + crop). Laser-print the
       `tiny` board for the eye side (sized for eye distance, no refocus) and
       pick a scene-side size, paste them on the jig, then run
       `calibrate_eye_intrinsics.py` and `calibrate_extrinsics.py`

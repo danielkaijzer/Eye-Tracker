@@ -26,7 +26,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Deque, Optional, Tuple
+from typing import Callable, Deque, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -83,6 +83,10 @@ class OpenCVCamera(CameraSource):
         # Recent frame timestamps, for the delivered frame rate.
         self._recent_ts: Deque[float] = deque(maxlen=241)
         self._pixel_format: Optional[str] = None
+        # True when the grabber gets the camera's original JPEG bytes (and
+        # decodes them itself), so a recorder can save them untouched.
+        self.delivers_jpeg = False
+        self._frame_sink: Optional[Callable[[bytes, float, str, float], None]] = None
         self._running = False
         self._thread: Optional[threading.Thread] = None
         # Exposure controller (uvc-util / v4l2-ctl), set in open() when a
@@ -113,6 +117,8 @@ class OpenCVCamera(CameraSource):
         self.height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         if IS_LINUX:
             self._check_mode()
+            self.delivers_jpeg = (self._pixel_format == "MJPG"
+                                  and bool(cap.set(cv2.CAP_PROP_CONVERT_RGB, 0)))
             self._timestamper = self._start_timestamper()
         self._running = True
         self._thread = threading.Thread(target=self._grab_loop, daemon=True,
@@ -146,23 +152,39 @@ class OpenCVCamera(CameraSource):
                 "pixel_format": self._pixel_format,
                 "fps": round((len(ts) - 1) / span, 1) if span > 0 else None}
 
+    def set_frame_sink(self, sink: Optional[Callable[[bytes, float, str, float],
+                                                     None]]) -> None:
+        """Pass every frame's original JPEG to sink(jpeg, ts, ts_source,
+        buffer_ts), or None to stop. Called on the grabber thread: be quick.
+        Only works when `delivers_jpeg`; flip_vertical is not applied."""
+        self._frame_sink = sink
+
     def _grab_loop(self) -> None:
         while self._running:
             ret, frame = self._cap.read()
-            ts, source = None, None
+            ts, source, buffer_ts = None, None, None
             if not ret:
                 pass
             elif IS_LINUX:
                 # V4L2 buffer timestamp (ms, CLOCK_MONOTONIC) of this frame.
                 # Read on this thread, right after the grab it belongs to; it's
                 # also the key to this frame's metadata (camera PTS).
-                ts, source = self._cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0, "v4l2_buffer"
+                buffer_ts = self._cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
+                ts, source = buffer_ts, "v4l2_buffer"
                 if self._timestamper is not None:
                     pts = self._timestamper.lookup(ts)
                     if pts is not None:
                         ts, source = pts, "uvc_pts"
             else:
                 ts, source = time.monotonic(), "grab_time"
+            if ret and self.delivers_jpeg:
+                sink = self._frame_sink
+                if sink is not None:
+                    data = frame.tobytes()
+                    end = data.rfind(b"\xff\xd9")    # the driver pads after EOI
+                    sink(data[:end + 2] if end >= 0 else data, ts, source, buffer_ts)
+                frame = cv2.imdecode(frame, cv2.IMREAD_COLOR)
+                ret = frame is not None
             with self._cond:
                 self._frame = frame if ret else None
                 self._frame_ts = ts

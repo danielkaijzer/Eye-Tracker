@@ -54,6 +54,13 @@ class CameraSource(ABC):
         pixel_format, and fps (measured from recent frames, or None)."""
         return {}
 
+    # Full-rate recording (recording.py): sources that can hand over original
+    # JPEG frames set delivers_jpeg and implement set_frame_sink.
+    delivers_jpeg: bool = False
+
+    def set_frame_sink(self, sink) -> None:
+        pass
+
     # Direct exposure access, in UVC exposure_time_absolute units (100 us).
     def exposure_value(self) -> Optional[int]:
         """Current manual exposure, or None if not controllable/unknown."""

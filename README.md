@@ -54,6 +54,7 @@ python -m scripts.eyetracker                    # macOS demo
 | `m` | Multi-pose calibration (one grid per head pose, aggregated into one fit — widens field-of-view coverage; press `c` to start each pose) |
 | `v` | Validation capture (collect-only; writes a held-out session tagged `phase: validation` for accuracy measurement, leaves the live calibration untouched) |
 | `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to adjust the current calibration. Not saved; `l` undoes it |
+| `w` | Start / stop a full-rate recording: every frame from both cameras, with timestamps, to `data/recordings/` (Linux) |
 | `l` | Load most recent saved calibration |
 | `r` | Reset the pye3d 3D pupil model (give it ~30 s to reconverge) |
 | `s` / `Esc` | During calibration: skip the current point / abort its capture and retry |
@@ -78,7 +79,8 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     scene/                  # ArUco detection and screen→scene homography
     gaze/                   # Polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
-    dataset.py              # Read recorded sessions (metadata.json + labels.csv)
+    recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
+    dataset.py              # Read calibration sessions and full-rate recordings
     display/                # Tk calibration overlay, cv2 windows
 
 scripts/extras/             # Standalone utilities
@@ -101,7 +103,7 @@ docs/                       # Implementation notes, citations, architecture
     timestamping.md                 # Camera-clock frame timestamps (Linux) + eye/scene offset
     citations/                      # references.bib + references.tex
 
-data/                       # Recorded calibration sessions (gitignored)
+data/                       # Calibration sessions + recordings (gitignored)
 3d-files/                   # OpenSCAD camera mounts (see its README)
 requirements.txt            # Python deps (OpenCV, numpy, pupil-detectors)
 ```

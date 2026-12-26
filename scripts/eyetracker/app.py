@@ -31,6 +31,7 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE_STEP,
     EYE_EXPOSURE_TARGET_MEDIAN,
 )
+from scripts.eyetracker.recording import StreamRecorder
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
 
@@ -99,6 +100,7 @@ class App:
         self.last_eye_ts: Optional[float] = None
         self.last_scene_ts: Optional[float] = None
         self._last_gate_log_ts: float = 0.0
+        self.recorder: Optional[StreamRecorder] = None    # set while recording
 
     # ---- entry point --------------------------------------------------------
 
@@ -124,6 +126,7 @@ class App:
         print("Controls: 'c' = quick calibrate, 'd' = detailed calibrate, "
               "'m' = multi-pose calibrate, 'v' = validation capture, "
               "'o' = one-point recenter, "
+              "'w' = start / stop full-rate recording, "
               "'l' = load calibration, 'r' = reset pupil 3D model, "
               "'q' = quit, space = pause")
         print("Scene exposure: '[' / ']' = darker / brighter (fine), "
@@ -137,6 +140,7 @@ class App:
         try:
             self._loop()
         finally:
+            self._stop_recording()
             self.overlay.close()
             self.eye_cam.release()
             if self.scene_cam is not None:
@@ -162,6 +166,9 @@ class App:
                 time.sleep(0.01)
                 continue
             consecutive_read_failures = 0
+
+            if self.recorder is not None and self.recorder.error:
+                self._stop_recording()
 
             self.last_eye_ts = self.eye_cam.last_timestamp
             self._process_eye_frame(eye_frame)
@@ -287,6 +294,10 @@ class App:
             cv2.putText(frame, exposure_text, (10, 38),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 0), 1)
 
+        if self.recorder is not None:
+            cv2.putText(frame, self.recorder.status(), (10, 58),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+
         self.last_eye_frame_annotated = frame
         self.display.show_eye(frame)
 
@@ -368,6 +379,11 @@ class App:
                 else:
                     print("Nothing to recenter — calibrate ('c') or load "
                           "('l') first.")
+        elif key == 'w':
+            if self.recorder is None:
+                self._start_recording()
+            else:
+                self._stop_recording()
         elif key == 's':
             if self.routine.is_active:
                 self.routine.skip()
@@ -394,15 +410,40 @@ class App:
             if self.routine.is_active:
                 self.overlay.toggle_preview()
         elif key in ('e', ',', '.'):
-            if self.routine.is_active:
+            if self.routine.is_active or self.recorder is not None:
                 # One session, one exposure: it's recorded per session and
                 # sets where frame timestamps sit relative to mid-exposure.
-                print("[exposure] eye exposure is locked during calibration")
+                print("[exposure] eye exposure is locked during calibration "
+                      "and recording")
             elif key == 'e':
                 self._settle_eye_exposure()
             else:
                 self._nudge_eye_exposure(-1 if key == ',' else +1)
         return True
+
+    # ---- recording -----------------------------------------------------------
+
+    def _start_recording(self) -> None:
+        cams = {"eye": self.eye_cam}
+        if self.scene_cam is not None:
+            cams["scene"] = self.scene_cam
+        recorder = StreamRecorder(cams, self._camera_info)
+        try:
+            print(f"[record] recording to {recorder.start()} ('w' stops)")
+        except OSError as e:
+            print(f"[record] could not start: {e}")
+            return
+        self.recorder = recorder
+
+    def _stop_recording(self) -> None:
+        if self.recorder is None:
+            return
+        recorder, self.recorder = self.recorder, None
+        for name, s in recorder.stop().items():
+            print(f"[record] {name}: {s['frames']} frames in {s['duration_s']:.1f} s, "
+                  f"{s['bytes'] / 1e6:.0f} MB, {s['missing_frames']} missing, "
+                  f"{s['overflowed_frames']} lost to a slow disk"
+                  + (f". STOPPED EARLY: {s['error']}" if s["error"] else ""))
 
     # ---- exposure controls ---------------------------------------------------
 

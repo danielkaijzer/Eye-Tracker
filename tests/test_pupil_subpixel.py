@@ -34,6 +34,7 @@ def test_app_keeps_subpixel_center():
     app.conf_gate = ConfidenceGate(threshold=0.25)
     app.jump_gate = JumpGate(threshold_px=400.0, buffer_size=7)
     app.display = mock.Mock()
+    app.recorder = None
     app._exposure_overlay_text = lambda: ""
     app._process_eye_frame(np.zeros((480, 640, 3), np.uint8))    # also draws it
     np.testing.assert_allclose(app.last_pupil_center, (101.37, 88.62))
