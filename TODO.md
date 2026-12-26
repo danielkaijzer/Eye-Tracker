@@ -78,8 +78,6 @@ Plan and sync options: `docs/click_intent_timing.md`.
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
       timestamps. Matters for click-label timing / latency studies
-- [ ] Mouse clicks in full-rate recordings (`click-logging`, `clicks.csv`): done on the
-      branch; needs one recording with real clicks.
 - [ ] Corner markers are lost to motion blur while in view (~27% of a session at 48 px,
       11% at 72 px, different head motion). Try a shorter scene exposure (now 33 ms), then
       60 or 72 px if needed.
