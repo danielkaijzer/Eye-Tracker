@@ -3,8 +3,9 @@
 The cameras already send JPEGs, so their original bytes are appended to one
 file per camera, with no re-encoding (no quality loss, almost no CPU). The
 cameras' grabber threads hand frames over (OpenCVCamera.set_frame_sink); a
-writer thread per camera does the disk work, so neither the App loop's speed
-nor a slow disk costs frames. Read back with dataset.Recording. On-disk format:
+writer thread per camera does the disk work, so a slow App loop or disk doesn't
+cost frames. Code that holds Python's GIL for long still would: keep it out of
+this process (pupil/process.py). Read back with dataset.Recording. On-disk format:
 docs/dataset_format.md.
 """
 import csv
@@ -21,7 +22,7 @@ from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
 from scripts.eyetracker.clicks import ClickLogger, start_click_log
 
-FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts"]
+FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts", "read_ts"]
 
 _QUEUE_FRAMES = 1200            # ~10 s of eye frames to ride out a disk stall
 _FLUSH_S = 1.0                  # a crash loses at most about this much
@@ -53,13 +54,14 @@ class StreamWriter:
 
     def put(self, jpeg: bytes, ts: float, source: str, buffer_ts: float) -> None:
         """Called on the camera's grabber thread; never blocks it."""
+        read_ts = time.monotonic()
         if self.last_ts is None:
             self.first_ts = ts
         elif self._period and ts - self.last_ts > 1.5 * self._period:
             self.missing += round((ts - self.last_ts) / self._period) - 1
         self.last_ts = ts
         try:
-            self._queue.put_nowait((jpeg, ts, source, buffer_ts))
+            self._queue.put_nowait((jpeg, ts, source, buffer_ts, read_ts))
         except queue.Full:
             self.overflowed += 1
 
@@ -89,10 +91,11 @@ class StreamWriter:
             except OSError as e:
                 self.error = self.error or str(e)
 
-    def _write(self, jpeg: bytes, ts: float, source: str, buffer_ts: float) -> None:
+    def _write(self, jpeg: bytes, ts: float, source: str, buffer_ts: float,
+               read_ts: float) -> None:
         self._data.write(jpeg)
         self._csv.writerow([self.frames, self.bytes, len(jpeg), f"{ts:.6f}",
-                            source, f"{buffer_ts:.6f}"])
+                            source, f"{buffer_ts:.6f}", f"{read_ts:.6f}"])
         self.frames += 1
         self.bytes += len(jpeg)
 
@@ -125,6 +128,7 @@ class StreamRecorder:
         self._clicks: Optional[ClickLogger] = None
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.session_dir: Optional[str] = None
+        self.phase: Optional[str] = None
 
     @property
     def is_recording(self) -> bool:
@@ -147,6 +151,7 @@ class StreamRecorder:
         name = f"session_{time.strftime('%Y%m%d_%H%M%S')}"
         self.session_dir = os.path.join(root, name)
         os.makedirs(self.session_dir)
+        self.phase = phase
         info = self._camera_info()
         self._meta = {
             "session_id": name,

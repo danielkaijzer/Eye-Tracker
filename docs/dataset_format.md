@@ -85,7 +85,10 @@ processed 640x480 frame. Sessions without them ran the eye cam at 640x480, 100 f
 Every frame each camera delivered, as its original JPEG bytes. Read with
 `dataset.Recording`. `*_frames.csv` has `frame, offset, size` (bytes into the
 `.mjpeg`), `ts` (host monotonic seconds, same clock as `eye_frame_ts` /
-`scene_frame_ts` in `labels.csv`), `ts_source`, and `buffer_ts` (host arrival).
+`scene_frame_ts` in `labels.csv`), `ts_source`, `buffer_ts` (host arrival)
+and `read_ts` (when the app took it from the driver; not in the first recordings). If
+frames are missing while `read_ts - buffer_ts` is large, the app was too slow; if it
+isn't, they were lost before reaching it.
 `metadata.json` has the capture settings at start and stop, `clock_anchor` (the
 same instant in monotonic and wall-clock time), `flip_vertical` (frames are stored
 unflipped; `Recording` applies it) and, per stream, `missing_frames` (gaps in the
@@ -98,6 +101,15 @@ got it), `button` (1 left, 2 middle, 3 right, 8/9 side; the wheel isn't logged),
 `action`, and `x`, `y` in screen px. It covers every window, so it can include clicks
 on the camera windows, e.g. to focus them before pressing `w`. `metadata.json`
 `clicks` has the press count and screen size; null if clicks weren't logged.
+
+`markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
+markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
+with the calibration's 0-3. They're hidden while a calibration runs. Use them to map
+screen positions such as clicks into the scene image.
+
+`hints.csv` (same recordings): `ts, text`, a row each time the "marker lost" message at
+the top of the screen appears, changes or clears (empty text). It draws the eyes, so
+leave those moments out of anything about natural gaze.
 
 Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was

@@ -45,6 +45,7 @@ from scripts.eyetracker.cameras.v4l2 import (
 )
 
 IS_LINUX = sys.platform.startswith("linux")
+V4L2_BUFFERS = 10       # OpenCV's maximum
 
 
 @dataclass
@@ -103,6 +104,11 @@ class OpenCVCamera(CameraSource):
         self._cap = cap
         s = self.settings
         if IS_LINUX:
+            # Frames the driver can queue while the grabber is held up. Pupil
+            # detection blocks it (Python's GIL) for up to ~65 ms, and the
+            # default 4 buffers only cover 33 ms at 120 fps: frames were lost.
+            # Adds no delay, since the grabber always keeps the newest frame.
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, V4L2_BUFFERS)
             # Must precede the size request: V4L2 negotiates size per format.
             cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         if s.request_width is not None:
@@ -160,6 +166,11 @@ class OpenCVCamera(CameraSource):
         self._frame_sink = sink
 
     def _grab_loop(self) -> None:
+        # Behind by more than this, frames are queuing in the driver: hand them
+        # to the recorder but don't spend time decoding them for the App.
+        fps = self._cap.get(cv2.CAP_PROP_FPS)
+        late_s = 3.0 / fps if fps and fps > 0 else float("inf")
+        skipped = 0
         while self._running:
             ret, frame = self._cap.read()
             ts, source, buffer_ts = None, None, None
@@ -183,6 +194,13 @@ class OpenCVCamera(CameraSource):
                     data = frame.tobytes()
                     end = data.rfind(b"\xff\xd9")    # the driver pads after EOI
                     sink(data[:end + 2] if end >= 0 else data, ts, source, buffer_ts)
+                if (skipped < V4L2_BUFFERS
+                        and time.monotonic() - buffer_ts > late_s):
+                    skipped += 1
+                    with self._cond:
+                        self._recent_ts.append(ts)
+                    continue
+                skipped = 0
                 frame = cv2.imdecode(frame, cv2.IMREAD_COLOR)
                 ret = frame is not None
             with self._cond:
