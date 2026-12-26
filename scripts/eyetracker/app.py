@@ -6,6 +6,8 @@ mapper, calibration routine, calibration overlay, runtime display) and
 call `.run()`. The wiring of which concrete classes to use lives in
 `__main__.py`, not here.
 """
+import json
+import os
 import subprocess
 import sys
 import time
@@ -36,7 +38,7 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE_TARGET_MEDIAN,
 )
 from scripts.eyetracker.recording import StreamRecorder
-from scripts.eyetracker.corner_markers import CORNERS
+from scripts.eyetracker.corner_markers import NONE_FOUND, corners_out_of_view
 from scripts.eyetracker.scene.aruco_dict import detect_markers
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
@@ -113,6 +115,7 @@ class App:
         # Corner-marker process, during a plain ('w') recording.
         self._markers_proc: Optional[subprocess.Popen] = None
         self._markers_checked_ts = 0.0
+        self._markers_layout: Optional[dict] = None     # markers.json
         self._markers_checks = 0
         self._markers_checks_ok = 0
         self._target_frames = 0
@@ -415,6 +418,7 @@ class App:
             if self.recorder is None:
                 self._start_recording()
                 self._markers_checks = self._markers_checks_ok = 0
+                self._markers_layout = None
                 self._show_corner_markers()
             else:
                 self._stop_recording()
@@ -497,19 +501,29 @@ class App:
             self._markers_proc = self._marker_process("corner_markers")
 
     def _check_corner_markers(self) -> None:
-        """Every so often, tell the marker process which corners the scene
-        camera can't see. Not every frame: detection costs ~20 ms."""
+        """Every so often, tell the marker process which corners are outside
+        the scene image. Not every frame: detection costs ~20 ms."""
         now = time.monotonic()
         if now - self._markers_checked_ts < CORNER_CHECK_S:
             return
         self._markers_checked_ts = now
-        _, ids = detect_markers(self.last_scene_frame)
-        found = set() if ids is None else set(ids.ravel().tolist())
-        missing = [c for c, i in zip(CORNERS, CORNER_MARKER_IDS) if i not in found]
+        if self._markers_layout is None:
+            try:
+                with open(os.path.join(self.recorder.session_dir, "markers.json")) as f:
+                    self._markers_layout = json.load(f)
+            except (OSError, ValueError):
+                return          # the process is still starting
+        corners, ids = detect_markers(self.last_scene_frame)
+        found = {} if ids is None else {
+            i: c.reshape(4, 2) for i, c in zip(ids.ravel().tolist(), corners)
+            if i in CORNER_MARKER_IDS}
         self._markers_checks += 1
-        self._markers_checks_ok += not missing
+        self._markers_checks_ok += len(found) == len(CORNER_MARKER_IDS)
+        h, w = self.last_scene_frame.shape[:2]
+        out = corners_out_of_view(found, self._markers_layout, (w, h))
         try:
-            self._markers_proc.stdin.write(" ".join(missing) + "\n")
+            self._markers_proc.stdin.write(
+                (NONE_FOUND if out is None else " ".join(out)) + "\n")
         except OSError:
             pass    # it exited (its message is on the terminal)
 

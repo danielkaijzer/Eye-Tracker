@@ -15,7 +15,7 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Fewer lost corner markers: shorter scene exposure, marker size (Click-intent data)
+2. Test the shorter scene exposure live, then merge (`scene-exposure`); redo the flash test
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
@@ -69,7 +69,7 @@ Plan and sync options: `docs/click_intent_timing.md`.
 
 ## Timestamping + sync
 
-- [ ] Flash test at 120 fps, at ~1, 3-4 and 8 ms eye exposure. The eye - scene offset
+- [ ] Flash test at 120 fps and 10 ms scene exposure, at ~1, 3-4 and 8 ms eye exposure. The eye - scene offset
       was measured at 100 fps and at 1 and 8 ms only; the App settles anywhere from
       0.9 to 3.7 ms, and the new mode may shift the offset (`docs/timestamping.md`).
 - [ ] LED flash test seen by BOTH cams (GPIO, host-timestamped): checks whether
@@ -78,11 +78,9 @@ Plan and sync options: `docs/click_intent_timing.md`.
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
       timestamps. Matters for click-label timing / latency studies
-- [ ] Corner markers are lost to motion blur while in view (~27% of a session at 48 px,
-      11% at 72 px, different head motion). Try a shorter scene exposure (now 33 ms), then
-      60 or 72 px if needed.
-- [ ] Lost-marker message: it says "can't see the screen" and changes too often when the
-      markers are only blurred. Tell blur from out of view, and hold each text longer.
+- [ ] Shorter scene exposure (10 ms), 72 px corner markers, steadier "out of view"
+      message (`scene-exposure`): needs a `w` recording with the headset on, compared
+      with 33 ms, and a calibration.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
       gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
 - [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the

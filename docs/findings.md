@@ -155,6 +155,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   and small ones sooner. Chance a marker is still found in the next frame, 72 vs 48 px:
   99% vs 91% at 2-5 scene px/frame of motion, 77% vs 38% at 5-10 (one session each).
   Shrinking saved frames shrinks the blur too, so it can't be used to pick a size.
+  So: markers back to 72 px, scene exposure 33 → 10 ms (`config.SCENE_EXPOSURE`). Still
+  frames darkened to match kept 98.8% of the markers; not yet measured live.
 - 2026-12-25 · **Superseded 2026-12-25** (blur, above): Corner markers are 48 px: frames from a real 72 px browsing session, shrunk
   to match, kept 98.6% of the markers found (60 px 99.4%, 36 px 97.5%), so size barely
   matters next to the screen leaving the scene view. → `config.CORNER_MARKER_PX`
