@@ -92,6 +92,13 @@ unflipped; `Recording` applies it) and, per stream, `missing_frames` (gaps in th
 timestamps) and `overflowed_frames` (disk too slow). `streams` is null if the App
 crashed; the frames up to about the last second are still readable.
 
+`clicks.csv` (Linux/X11) has a row per mouse button press and release: `ts` (when the
+X server got it, ms resolution, same clock as the frames), `recv_ts` (when the logger
+got it), `button` (1 left, 2 middle, 3 right, 8/9 side; the wheel isn't logged),
+`action`, and `x`, `y` in screen px. It covers every window, so it can include clicks
+on the camera windows, e.g. to focus them before pressing `w`. `metadata.json`
+`clicks` has the press count and screen size; null if clicks weren't logged.
+
 Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was
   sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`

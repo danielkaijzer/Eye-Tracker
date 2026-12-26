@@ -62,6 +62,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · Mouse clicks are logged through X11 (XInput2 raw events), not evdev: no
+  permissions needed, and it can't see the keyboard. X event times are on the frame
+  timestamps' monotonic clock: injected events were stamped within 1 ms (typical;
+  worst 4.6 of 120). That excludes the mouse's own polling (~8 ms at 125 Hz).
+  → `clicks.py`
 - 2026-12-25 · Gaze labels from a moving-target run match the dot seen in the scene
   video: median 1.1 px off at rest, 5.7 px gliding (the seen dot trails by ~32 ms:
   display lag plus scene exposure and readout, so not all of it is label error).

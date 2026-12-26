@@ -518,6 +518,8 @@ class App:
                   f"{s['bytes'] / 1e6:.0f} MB, {s['missing_frames']} missing, "
                   f"{s['overflowed_frames']} lost to a slow disk"
                   + (f". STOPPED EARLY: {s['error']}" if s["error"] else ""))
+        if recorder.click_count is not None:
+            print(f"[record] {recorder.click_count} mouse clicks")
 
     # ---- exposure controls ---------------------------------------------------
 
