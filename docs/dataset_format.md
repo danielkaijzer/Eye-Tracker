@@ -85,7 +85,10 @@ processed 640x480 frame. Sessions without them ran the eye cam at 640x480, 100 f
 Every frame each camera delivered, as its original JPEG bytes. Read with
 `dataset.Recording`. `*_frames.csv` has `frame, offset, size` (bytes into the
 `.mjpeg`), `ts` (host monotonic seconds, same clock as `eye_frame_ts` /
-`scene_frame_ts` in `labels.csv`), `ts_source`, and `buffer_ts` (host arrival).
+`scene_frame_ts` in `labels.csv`), `ts_source`, `buffer_ts` (host arrival)
+and `read_ts` (when the app took it from the driver; not in the first recordings). If
+frames are missing while `read_ts - buffer_ts` is large, the app was too slow; if it
+isn't, they were lost before reaching it.
 `metadata.json` has the capture settings at start and stop, `clock_anchor` (the
 same instant in monotonic and wall-clock time), `flip_vertical` (frames are stored
 unflipped; `Recording` applies it) and, per stream, `missing_frames` (gaps in the

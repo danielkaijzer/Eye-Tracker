@@ -60,6 +60,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - Standing · Benchmark: Pupil Labs Neon, ~0.5–1° (model-based, multi-glint, slip
   correction).
 
+- 2026-12-25 · First look at gaze around clicks (22 clicks, one session, quadratic fit
+  from a moving-dot run, constant offset removed): gaze was nearest the click ~0.2-0.3 s
+  before the press (median ~40 px, ~1°), 86 px at 1 s before and 87 px at 0.4 s after.
+  So a click labels the gaze just before it, not at it.
+
 ## Cameras
 
 - 2026-12-25 · Mouse clicks are logged through X11 (XInput2 raw events), not evdev: no
@@ -142,9 +147,13 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   33 ms at 120 fps. Detection now runs in its own process and the queue is 10 buffers
   (~83 ms): longest stall ~20 ms, 0 gaps in 6 short App recordings (12 gaps in
   6 before). → `pupil/process.py`
+  A live 85 s recording still lost 6 of 10,266 in one 0.7 s burst, cause unproven
+  (likely a busy CPU). The grabber now skips decoding when it's behind: under heavy
+  artificial load the longest stall fell from 65-71 ms to 33-39 ms.
 - 2026-12-25 · Corner markers can be small: scene frames shrunk to mimic a 72 px marker
   still had all four in 99.3% (120 px: 100%, 48 px: 98%). Offline estimate, with a
-  dark screen behind them. Tk wraps a toplevel in a second window once shown; clear
+  dark screen behind them. In real use all four were found in 58% of frames and two or
+  more in 86%, mostly because the top of the screen left the scene view. Tk wraps a toplevel in a second window once shown; clear
   the input region of both or it still catches clicks. → `corner_markers.py`
 
 ## Timing and sync

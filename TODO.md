@@ -83,8 +83,10 @@ Plan and sync options: `docs/click_intent_timing.md`.
       branch; needs one recording with real clicks.
 - [ ] Click-through corner markers in `w` recordings (`corner-markers`): done on the
       branch; needs one recording with the headset on.
-- [ ] Map clicks into the scene image through the corner markers, and check how close
-      gaze is to the click. Then use fewer than 4 markers when some are out of view.
+- [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
+      gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
+- [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the
+      press (`docs/findings.md`). 22 of 32 clicks could be placed with all 4 markers.
 - [ ] Pick eye frames in a window before each click, plus matching no-click windows.
       Skip clicks on the camera windows.
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
