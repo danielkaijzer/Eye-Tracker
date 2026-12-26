@@ -15,10 +15,11 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
-3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-4. Record the rig calibration in session `metadata.json`, then polish data collection
-5. Run the trained CNN live in the App; retrain (`docs/training.md`) as recordings are added
+2. Retrain the CNN (`docs/training.md`), including the 2026-12-26 sitting, and try larger
+   eye images (CNN gaze model)
+3. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
+4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+5. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
@@ -32,11 +33,12 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Run the trained model live in the App next to the polynomial
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat: 62 px median on
       unseen sittings (findings)
-- [ ] Make the `o` key recenter the CNN too: subtract the median error at one central
-      point, redone every session (simulated: 55-63 → 44-48 px, findings)
+- [ ] Try larger eye images (`gaze_dataset --width 320`): the CNN is less precise than an
+      unslipped polynomial (30 vs 12 px, findings), and at 160x120 one image pixel is ~4
+      pupil px, or ~70 scene px of gaze. Time it live on the Jetson too.
+- [ ] Error vs number of training sittings: shows whether more data still helps
 
 ## Click-intent data
 

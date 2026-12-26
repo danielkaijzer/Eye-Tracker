@@ -4,8 +4,9 @@ This is the only place that decides which concrete implementation of each
 ABC to use. Swap a class here (e.g. PolynomialGazeMapper -> TpsGazeMapper)
 and nothing else needs to change.
 """
-import functools
 import faulthandler
+import functools
+import os
 
 import cv2
 
@@ -16,6 +17,7 @@ faulthandler.enable()
 
 from scripts.eyetracker.app import App
 from scripts.eyetracker.calibration.collector import SampleCollector
+from scripts.eyetracker.calibration.paths import gaze_cnn_path
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
 from scripts.eyetracker.calibration.targets import CenterPattern, GridPattern
 from scripts.eyetracker.cameras.discovery import detect_cameras, eye_first, pick_scene_index
@@ -86,6 +88,23 @@ def _scene_cam_settings() -> CameraSettings:
                           exposure=SCENE_EXPOSURE)
 
 
+def _load_cnn():
+    """The trained gaze CNN, or None: the App works without it."""
+    path = gaze_cnn_path()
+    if not os.path.exists(path):
+        print("Gaze CNN: no trained model (docs/training.md)")
+        return None
+    try:
+        from scripts.eyetracker.gaze.cnn import CnnGaze     # slow: loads torch
+        cnn = CnnGaze(path)
+    except Exception as e:      # no torch, or a file from another version
+        print(f"Gaze CNN: not used: {type(e).__name__}: {e}")
+        return None
+    print(f"Gaze CNN: loaded, green dot, no calibration needed "
+          f"({cnn.held_out_median_px:.0f} px median on unseen sittings)")
+    return cnn
+
+
 def _build_app(eye_index: int, cameras: list[int]) -> App:
     eye_cam = OpenCVCamera(eye_index, _eye_cam_settings())
     scene_index = pick_scene_index(eye_index, cameras, SCENE_UVC_ID)
@@ -145,12 +164,14 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         fit_on_finish=False,  # collect-only; never touches the live fit
         label="validation",
     )
+    cnn = _load_cnn()
     recenter_routine = CalibrationRoutine(
         pattern=CenterPattern(),
         collector=SampleCollector(**collector_kwargs),
         target_mapper=target_mapper,
         mapper=mapper,
         recenter=True,
+        cnn=cnn,
         label="one-point recenter",
     )
     return App(
@@ -173,6 +194,10 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
         recenter_routine=recenter_routine,
         overlay=TkCalibrationOverlay(target_mapper=target_mapper),
         display=CvDisplay(with_scene=True),
+        cnn=cnn,
+        cnn_smoother=OneEuroSmoother(min_cutoff=GAZE_MIN_CUTOFF,
+                                     beta=GAZE_BETA,
+                                     d_cutoff=GAZE_D_CUTOFF),
     )
 
 

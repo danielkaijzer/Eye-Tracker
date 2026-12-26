@@ -40,6 +40,11 @@ def recordings_root() -> str:
     return os.path.join(_REPO_ROOT, "data", "recordings")
 
 
+def gaze_cnn_path() -> str:
+    """The trained gaze CNN the App runs, if there is one (docs/training.md)."""
+    return os.path.join(_REPO_ROOT, "data", "gaze_cnn.pt")
+
+
 def rig_calibrations_root() -> str:
     """Parent dir for camera-rig calibrations (intrinsics + extrinsics) from
     the extrinsics jig. One `<rig_id>.json` per jig run."""

@@ -28,9 +28,10 @@ class Display(ABC):
         """Display the (already-annotated) eye-camera frame."""
 
     @abstractmethod
-    def show_scene(self, frame: np.ndarray, gaze_xy: Optional[XY]) -> None:
-        """Display the scene-camera frame, optionally with a gaze dot
-        in display coordinates (caller already scaled from scene-cam coords)."""
+    def show_scene(self, frame: np.ndarray, gaze_xy: Optional[XY],
+                   cnn_xy: Optional[XY] = None) -> None:
+        """Display the scene-camera frame, optionally with a dot for the
+        polynomial's gaze and one for the CNN's, both in scene-cam px."""
 
     @abstractmethod
     def poll_key(self) -> Tuple[Optional[str], int]:

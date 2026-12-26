@@ -31,7 +31,8 @@ How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
 
    In a new Command Prompt, run `.venv\Scripts\activate` in the repo folder first.
 
-5. Copy `gaze_cnn.pt` back to `data/` on the Jetson, and keep the printed output.
+5. Copy `gaze_cnn.pt` back to `data/` on the Jetson, and keep the printed output. The App
+   loads it at startup and draws its gaze as a green dot; no calibration needed.
 
 On the Jetson, PyTorch from `--index-url https://download.pytorch.org/whl/cpu` works in
 the `et` env for tests, but a full run would take about 2 hours.

@@ -10,6 +10,16 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-26 · First live run of the CNN (one new sitting, not in its training data): it
+  beat a polynomial calibrated under a minute earlier. On a 30 s moving-dot run, median
+  px: CNN 55, CNN after a one-point recenter 35, polynomial 96. The recentered CNN was
+  closer on 95% of frames (86% without the recenter).
+  - The polynomial lost to headset slip: pupil and surrounding skin both moved ~5 px in
+    the eye image after the calibration, shifting its gaze ~95 px up. With that constant
+    offset removed it gets 12 px, vs 30 for the CNN: the CNN wins on robustness, not
+    precision.
+  - The recenter point was ~27 px off, a gain too small to notice by eye.
+  - 0 missing frames with the CNN running (4,640 eye, 1,155 scene).
 - 2026-12-25 · One pupil px is ~18 scene px of gaze, so rounding the pupil center to
   whole pixels (which the app did until now) cost real accuracy. Re-detecting 16
   saved quick calibrations: LOO 21.8 px rounded, 18.3 px sub-pixel (better in 12).

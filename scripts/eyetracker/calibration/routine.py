@@ -72,6 +72,7 @@ class CalibrationRoutine:
                  num_poses: int = 1,
                  fit_on_finish: bool = True,
                  recenter: bool = False,
+                 cnn=None,
                  label: str = "calibration"):
         self.pattern = pattern
         self.collector = collector
@@ -98,6 +99,9 @@ class CalibrationRoutine:
         # True = don't refit: shift the existing fit so the captured point is
         # right (GazeMapper.recenter). Saved with phase="recenter".
         self.recenter = recenter
+        # The live gaze.cnn.CnnGaze, if any; a recenter corrects it too.
+        self.cnn = cnn
+        self._cnn_errors: List[np.ndarray] = []     # this point, per sample
         # Used in console output to distinguish quick vs detailed sessions.
         self.label = label
 
@@ -215,7 +219,7 @@ class CalibrationRoutine:
 
         self.session_dir, self.labels_path = begin_session()
 
-        model = ("adjusts the current calibration" if self.recenter
+        model = ("adjusts the current gaze" if self.recenter
                  else f"degree-{self.mapper_degree} polynomial")
         print(f"{self.label.capitalize()} started ({self.total_points} "
               f"point{'s' if self.total_points != 1 else ''}, {model}) on "
@@ -240,6 +244,7 @@ class CalibrationRoutine:
         self.is_collecting = True
         self.notice = ""
         self._last_sample_ts = time.time()
+        self._cnn_errors = []
         self._fixation_id = self._next_fixation_id
         self._next_fixation_id += 1
         self.collector.begin()
@@ -365,6 +370,11 @@ class CalibrationRoutine:
         self._pending_image_paths.append(img_path)
         self._pending_image_paths.append(scene_img_path)
 
+        if self.recenter and self.cnn is not None:
+            gaze = self.cnn.predict(cv2.cvtColor(eye_frame, cv2.COLOR_BGR2GRAY))
+            self._cnn_errors.append(
+                gaze - np.array([target_u, target_v]) / self.scene_size)
+
         result = self.collector.add(np.array(pupil_center, dtype=float),
                                     np.array([target_u, target_v], dtype=float))
         self._last_sample_ts = now
@@ -482,23 +492,32 @@ class CalibrationRoutine:
         self._end()
 
     def _recenter(self, n: int) -> None:
-        """Finish a one-point recenter: adjust the live fit in memory.
-        calibration.json keeps the original, so 'l' undoes this."""
+        """Finish a one-point recenter: adjust the live fit (if there is one)
+        and the CNN, in memory. calibration.json keeps the original, so 'l'
+        undoes this."""
         if n < 1:
-            print("No point captured — calibration not adjusted.")
+            print("No point captured — nothing adjusted.")
             return
-        before = self.mapper.predict(self.captured_pupil[0])
-        shift = self.mapper.recenter(self.captured_pupil[0], self.captured_scene[0])
+        if self._cnn_errors:
+            # Median error over the point, as in extras/simulate_recenter.py.
+            error = np.median(self._cnn_errors, axis=0)
+            self.cnn.recenter(error)
+            off = np.linalg.norm(error * self.scene_size)
+            print(f"CNN recentered: gaze was off by {off:.0f}px here.")
         if self.session_dir is not None:
             write_session_metadata(self.session_dir, self._build_snapshot(),
                                    report=None, degree=self.mapper_degree,
                                    phase="recenter")
+        if not self.mapper.is_fitted():
+            return
+        before = self.mapper.predict(self.captured_pupil[0])
+        shift = self.mapper.recenter(self.captured_pupil[0], self.captured_scene[0])
         if shift is None:
             print("Recenter failed: too far from the current calibration — "
                   "recalibrate with 'c'.")
             return
         moved = math.dist(before, self.captured_scene[0])
-        print(f"Recentered: gaze was off by {moved:.0f}px here "
+        print(f"Polynomial recentered: gaze was off by {moved:.0f}px here "
               f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px). "
               "'l' restores the saved calibration.")
 

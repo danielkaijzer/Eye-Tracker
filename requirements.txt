@@ -4,6 +4,10 @@ opencv-contrib-python==4.13.0.92
 # Reading recorded sessions (scripts/eyetracker/dataset.py).
 pandas==2.2.3
 
+# Optional: the gaze CNN, live and in the tests. On the Jetson this build is enough:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Training on a GPU: docs/training.md
+
 # Printable jig ChArUco PDFs only (scripts/extras/generate_charuco_board.py --board print).
 reportlab==5.0.1
 
