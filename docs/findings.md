@@ -149,15 +149,21 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   6 before). → `pupil/process.py`
   A live 85 s recording still lost 6 of 10,266 in one 0.7 s burst, cause unproven
   (likely a busy CPU). The grabber now skips decoding when it's behind: under heavy
-  artificial load the longest stall fell from 65-71 ms to 33-39 ms.
-- 2026-12-25 · Corner markers are 48 px: frames from a real 72 px browsing session, shrunk
+  artificial load the longest stall fell from 65-71 ms to 33-39 ms. Next live recording
+  (133 s, 16,083 eye frames): 0 lost, longest stall 68 ms.
+- 2026-12-25 · Motion blur (33 ms scene exposure) loses corner markers that are in view,
+  and small ones sooner. Chance a marker is still found in the next frame, 72 vs 48 px:
+  99% vs 91% at 2-5 scene px/frame of motion, 77% vs 38% at 5-10 (one session each).
+  Shrinking saved frames shrinks the blur too, so it can't be used to pick a size.
+- 2026-12-25 · **Superseded 2026-12-25** (blur, above): Corner markers are 48 px: frames from a real 72 px browsing session, shrunk
   to match, kept 98.6% of the markers found (60 px 99.4%, 36 px 97.5%), so size barely
   matters next to the screen leaving the scene view. → `config.CORNER_MARKER_PX`
 - 2026-12-25 · Corner markers can be small: scene frames shrunk to mimic a 72 px marker
   still had all four in 99.3% (120 px: 100%, 48 px: 98%). Offline estimate, with a
   dark screen behind them. In real use all four were found in 58% of frames and two or
-  more in 86%, mostly because the top of the screen left the scene view. Tk wraps a toplevel in a second window once shown; clear
-  the input region of both or it still catches clicks. → `corner_markers.py`
+  more in 86%, partly because the top of the screen left the scene view. Tk wraps
+  a toplevel in a second window once shown; clear the input region of both or it still
+  catches clicks. → `corner_markers.py`
 
 ## Timing and sync
 

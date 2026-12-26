@@ -15,8 +15,7 @@ What we've learned so far: `docs/findings.md`.
 In order; details in the items below. Update this list at every milestone.
 
 1. Collect many 30 s moving-target runs, re-seating the headset between them
-2. Try click logging with real clicks, then merge (`click-logging`,
-   then `corner-markers`)
+2. Fewer lost corner markers: shorter scene exposure, marker size (Click-intent data)
 3. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 4. Record the rig calibration in session `metadata.json`, then polish data collection
 5. Collect varied recordings, then train the first gaze CNN (CNN gaze model)
@@ -81,8 +80,11 @@ Plan and sync options: `docs/click_intent_timing.md`.
       timestamps. Matters for click-label timing / latency studies
 - [ ] Mouse clicks in full-rate recordings (`click-logging`, `clicks.csv`): done on the
       branch; needs one recording with real clicks.
-- [ ] Click-through corner markers in `w` recordings (`corner-markers`): done on the
-      branch; needs one recording with the headset on.
+- [ ] Corner markers are lost to motion blur while in view (~27% of a session at 48 px,
+      11% at 72 px, different head motion). Try a shorter scene exposure (now 33 ms), then
+      60 or 72 px if needed.
+- [ ] Lost-marker message: it says "can't see the screen" and changes too often when the
+      markers are only blurred. Tell blur from out of view, and hold each text longer.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
       gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
 - [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the

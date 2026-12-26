@@ -238,8 +238,8 @@ ARUCO_WHITE_STEP = 15
 ARUCO_WHITE_MIN = 60
 
 # Smaller click-through markers shown during 'w' recordings (corner_markers.py).
-# Same corner order, other ids. Scene frames of a real 72 px session, shrunk to
-# match: 60 px keeps 99.4% of the markers found, 48 px 98.6%, 36 px 97.5%.
+# Same corner order, other ids. Smaller is less in the way but lost sooner to motion
+# blur than 72 px (docs/findings.md, Cameras).
 CORNER_MARKER_IDS = (4, 5, 6, 7)
 CORNER_MARKER_PX = 48               # 8 px per cell
 CORNER_MARKER_ZONE_PX = 56
