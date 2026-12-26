@@ -55,6 +55,7 @@ python -m scripts.eyetracker                    # macOS demo
 | `v` | Validation capture (collect-only; writes a held-out session tagged `phase: validation` for accuracy measurement, leaves the live calibration untouched) |
 | `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to adjust the current calibration. Not saved; `l` undoes it |
 | `w` | Start / stop a full-rate recording: every frame from both cameras, with timestamps, to `data/recordings/` (Linux) |
+| `f` | Follow a moving dot for ~2 min while recording (starts once the pupil and all 4 markers are seen; `Esc` stops) |
 | `l` | Load most recent saved calibration |
 | `r` | Reset the pye3d 3D pupil model (give it ~30 s to reconverge) |
 | `s` / `Esc` | During calibration: skip the current point / abort its capture and retry |
@@ -80,6 +81,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     gaze/                   # Polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
+    moving_target.py        # Dot to follow during a recording (own process, ~100 Hz)
     dataset.py              # Read calibration sessions and full-rate recordings
     display/                # Tk calibration overlay, cv2 windows
 

@@ -62,6 +62,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · A moving dot drawn from the App loop would step at ~30 Hz, so it runs
+  in its own process: 100 Hz (p99 14.7 ms between draws) alongside a recording, with
+  0 missing camera frames. → `moving_target.py`
 - 2026-12-25 · Recording the cameras' original JPEG bytes costs almost no CPU and
   loses nothing: 20 s through the App at full rate, 0 missing frames (120.7 / 30.0
   fps), App loop still 30 Hz. 83 s of real use, headset on: 1 of 9,974 eye frames

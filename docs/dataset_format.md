@@ -92,6 +92,16 @@ unflipped; `Recording` applies it) and, per stream, `missing_frames` (gaps in th
 timestamps) and `overflowed_frames` (disk too slow). `streams` is null if the App
 crashed; the frames up to about the last second are still readable.
 
+Moving-target recordings (key `f`, `phase: "moving_target"`) add:
+- `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was
+  sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`
+  (screen px), `kind` (`glide`, `hold` = resting after a glide, `jump` = appeared
+  here, then resting) and `segment` (index into the path).
+- `target.json`: random seed, screen size, `marker_centers` (screen px, by ArUco id)
+  and the planned path.
+
+Both are missing if the run was stopped before the dot started moving.
+
 ### `labels.csv` — per-sample ground truth
 `pupil_x` / `pupil_y` are sub-pixel, in the 640x480 eye image. Sessions up to
 2026-12-25 18:59 stored them rounded to whole pixels, which adds error (one pupil px

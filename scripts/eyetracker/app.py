@@ -6,6 +6,8 @@ mapper, calibration routine, calibration overlay, runtime display) and
 call `.run()`. The wiring of which concrete classes to use lives in
 `__main__.py`, not here.
 """
+import subprocess
+import sys
 import time
 from typing import Optional
 
@@ -101,6 +103,11 @@ class App:
         self.last_scene_ts: Optional[float] = None
         self._last_gate_log_ts: float = 0.0
         self.recorder: Optional[StreamRecorder] = None    # set while recording
+        # Moving-target process, while one runs, and how many of its scene
+        # frames had all four markers (needed to label them).
+        self._target_proc: Optional[subprocess.Popen] = None
+        self._target_frames = 0
+        self._target_frames_ok = 0
 
     # ---- entry point --------------------------------------------------------
 
@@ -127,6 +134,7 @@ class App:
               "'m' = multi-pose calibrate, 'v' = validation capture, "
               "'o' = one-point recenter, "
               "'w' = start / stop full-rate recording, "
+              "'f' = follow a moving dot while recording, "
               "'l' = load calibration, 'r' = reset pupil 3D model, "
               "'q' = quit, space = pause")
         print("Scene exposure: '[' / ']' = darker / brighter (fine), "
@@ -169,6 +177,8 @@ class App:
 
             if self.recorder is not None and self.recorder.error:
                 self._stop_recording()
+            if self._target_proc is not None and self._target_proc.poll() is not None:
+                self._stop_recording()
 
             self.last_eye_ts = self.eye_cam.last_timestamp
             self._process_eye_frame(eye_frame)
@@ -183,12 +193,15 @@ class App:
                     self.last_scene_ts = self.scene_cam.last_timestamp
                     # One ArUco detection per frame, cached — the routine's
                     # tick() reuses it via cached_homography(). Only needed
-                    # while calibrating (routine, overlay HUD, preview are the
-                    # sole consumers); on full-res 1080p it costs ~21 ms/frame
+                    # while calibrating (routine, overlay HUD, preview) or
+                    # showing the moving target (its status line); on full-res 1080p it costs ~21 ms/frame
                     # on the Jetson, so outside calibration just clear the
                     # cache.
+                    detect = self.routine.is_active or self._target_proc is not None
                     self.target_mapper.process_frame(
-                        self.last_scene_frame if self.routine.is_active else None)
+                        self.last_scene_frame if detect else None)
+                    if self._target_proc is not None:
+                        self._send_target_status()
 
                     gaze_xy = None
                     if self.mapper.is_fitted() and not self.routine.is_active:
@@ -379,6 +392,11 @@ class App:
                 else:
                     print("Nothing to recenter — calibrate ('c') or load "
                           "('l') first.")
+        elif key == 'f' or (key == '\x1b' and self._target_proc is not None):
+            if self._target_proc is None:
+                self._start_moving_target()
+            else:
+                self._stop_recording()
         elif key == 'w':
             if self.recorder is None:
                 self._start_recording()
@@ -423,19 +441,72 @@ class App:
 
     # ---- recording -----------------------------------------------------------
 
-    def _start_recording(self) -> None:
+    def _start_recording(self, phase: str = "recording") -> None:
         cams = {"eye": self.eye_cam}
         if self.scene_cam is not None:
             cams["scene"] = self.scene_cam
         recorder = StreamRecorder(cams, self._camera_info)
         try:
-            print(f"[record] recording to {recorder.start()} ('w' stops)")
+            print(f"[record] recording to {recorder.start(phase)} ('w' stops)")
         except OSError as e:
             print(f"[record] could not start: {e}")
             return
         self.recorder = recorder
 
+    def _start_moving_target(self) -> None:
+        """Record while a dot moves around the screen (moving_target.py)."""
+        if self.routine.is_active or self.recorder is not None:
+            print("[target] finish the calibration or recording first")
+            return
+        if self.scene_cam is None:
+            print("[target] needs the scene camera")
+            return
+        self._start_recording(phase="moving_target")
+        if self.recorder is None:
+            return
+        self._target_frames = self._target_frames_ok = 0
+        cmd = [sys.executable, "-m", "scripts.eyetracker.moving_target",
+               self.recorder.session_dir]
+        white = getattr(self.overlay, "marker_white_level", None)
+        if white is not None:
+            cmd += ["--white", str(white)]
+        self._target_proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
+                                             text=True, bufsize=1)
+
+    def _send_target_status(self) -> None:
+        """Tell the dot's process whether this frame is usable."""
+        markers = self.target_mapper.last_marker_count
+        self._target_frames += 1
+        self._target_frames_ok += markers == 4
+        if self.last_pupil_center is None:
+            status = "pupil not detected"
+        elif markers < 4:
+            status = f"scene camera sees {markers} of 4 markers"
+        else:
+            status = "ok"
+        try:
+            self._target_proc.stdin.write(status + "\n")
+        except OSError:
+            pass    # it just exited; the loop notices on its next pass
+
+    def _end_target_process(self) -> None:
+        proc, self._target_proc = self._target_proc, None
+        try:
+            proc.stdin.close()      # tells it to quit
+        except OSError:
+            pass
+        try:
+            code = proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            code = proc.wait()
+        print(f"[target] {'finished' if code == 0 else 'stopped early'}; all 4 "
+              f"markers seen in {self._target_frames_ok} of {self._target_frames} "
+              "checked scene frames")
+
     def _stop_recording(self) -> None:
+        if self._target_proc is not None:
+            self._end_target_process()
         if self.recorder is None:
             return
         recorder, self.recorder = self.recorder, None
