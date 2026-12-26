@@ -72,6 +72,10 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   timestamps' monotonic clock: injected events were stamped within 1 ms (typical;
   worst 4.6 of 120). That excludes the mouse's own polling (~8 ms at 125 Hz).
   → `clicks.py`
+- 2026-12-25 · Baseline for the CNN: a quadratic from pupil position, tested on sittings
+  it never saw, is off by 181 px median (~5.5°); always guessing the average gaze gives
+  354 px. 7,167 samples, 11 sittings, 5 folds. With its own calibration the same
+  polynomial gets ~13-23 px. → `gaze_dataset.py`
 - 2026-12-25 · Gaze labels from a moving-target run match the dot seen in the scene
   video: median 1.1 px off at rest, 5.7 px gliding (the seen dot trails by ~32 ms:
   display lag plus scene exposure and readout, so not all of it is label error).

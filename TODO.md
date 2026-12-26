@@ -26,16 +26,14 @@ In order; details in the items below. Update this list at every milestone.
 
 ## CNN gaze model
 
-Goal: eye image in, gaze point out, replacing the polynomial. Data so far: 21
-sessions, 3,630 samples, but only 232 fixations on 29 distinct targets, one person.
+Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
+7,167 samples from 11 sittings (4,245 calibration, 2,922 moving-target), one person.
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Training data loader: `dataset.Recording` frames + gaze labels, plus the
-      calibration sessions. Split by session, never by frame, or near-duplicate
-      frames leak into the test set.
-- [ ] First model, compared with the polynomial on the same held-out sessions
+- [ ] Set up PyTorch: on the Jetson (needs NVIDIA's build) or another machine
+- [ ] First model, on `gaze_dataset.sitting_folds`. To beat: 181 px median (findings)
 
 ## Click-intent data
 

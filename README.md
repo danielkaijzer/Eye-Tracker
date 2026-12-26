@@ -81,6 +81,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     gaze/                   # Polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
+    gaze_dataset.py         # Training data for the gaze CNN
     corner_markers.py       # Click-through screen markers during recordings (X11)
     clicks.py               # Mouse-click log for recordings (X11)
     moving_target.py        # Dot to follow during a recording (own process, ~100 Hz)

@@ -6,21 +6,8 @@ A session is a directory `session_<ts>/` under `dataset_root()` containing:
 - `metadata.json` — camera intrinsics/extrinsics + provenance (sessions captured
   before the JSON-metadata change lack this; they're treated as legacy).
 
-This is the read side of the dataset (the capture pipeline writes it). Today the
-only consumer is `scripts/extras/measure_gaze_accuracy.py`, which refits the
-polynomial from one session.
-
-TODO (CNN training work — build when the training loop actually needs it):
-- `load_all(root)`: glob every session's labels.csv into one DataFrame tagged
-  with `session_id`, and cache a typed `combined.parquet` (rebuilt when any
-  session changes) for fast whole-dataset loads. Add `pyarrow` to requirements
-  when this lands — CSV stays the crash-safe capture format, Parquet is the
-  consumption format.
-- An image-loading layer: this module only returns the labels table; a CNN
-  Dataset/DataLoader still needs to read each row's `image_path` (the eye-frame
-  PNG) and join it to the label. That belongs with the training code.
-- Revisit the access pattern then (per-frame vs per-fixation rows, train/val
-  splits, lazy vs eager) — `load_session` may need to grow options.
+This is the read side of the dataset (the capture pipeline writes it).
+`gaze_dataset.py` builds on it for CNN training.
 """
 import glob
 import json
