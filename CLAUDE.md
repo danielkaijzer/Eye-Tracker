@@ -1,6 +1,8 @@
 # Claude Guidelines
 
 ## Git & Version Control
+- This repo is public: keep local folder paths and personal details out of commits, PRs and docs.
+- Pull before starting work, since I use several machines.
 - Use your judgment on committing and pushing to feature branches once a change is complete and verified; ask if unsure.
 - Always ask before pushing to `main`, force-pushing, rewriting pushed history, or deleting branches. Merging PRs is mine.
 - After pushing a new feature branch, open its PR with `gh pr create` (concise title, description of what changed and why, how it was verified). As the branch grows, update the description with `gh pr edit`. Never merge.
