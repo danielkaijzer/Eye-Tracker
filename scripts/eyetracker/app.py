@@ -69,7 +69,9 @@ class App:
                  validation_routine: CalibrationRoutine,
                  recenter_routine: CalibrationRoutine,
                  overlay: CalibrationOverlay,
-                 display: Display):
+                 display: Display,
+                 cnn=None,
+                 cnn_smoother: Optional[OneEuroSmoother] = None):
         self.eye_cam = eye_cam
         self.scene_cam = scene_cam
         self.pupil = pupil
@@ -93,6 +95,10 @@ class App:
                               recenter_routine)
         self.overlay = overlay
         self.display = display
+        # gaze.cnn.CnnGaze, or None if there's no trained model; runs next to
+        # the polynomial and needs no calibration.
+        self.cnn = cnn
+        self.cnn_smoother = cnn_smoother
 
         # Per-frame mutable state, all owned by the App instance.
         self.last_pupil_center: Optional[np.ndarray] = None
@@ -101,6 +107,7 @@ class App:
         # last_eye_frame_annotated has the pupil ellipse / status drawings
         # and feeds the display + the calibration preview.
         self.last_eye_frame: Optional[np.ndarray] = None
+        self.last_eye_gray: Optional[np.ndarray] = None
         self.last_eye_frame_annotated: Optional[np.ndarray] = None
         self.last_scene_frame: Optional[np.ndarray] = None
         # Capture timestamps (host monotonic s) of last_eye_frame /
@@ -221,7 +228,10 @@ class App:
                     gaze_xy = None
                     if self.mapper.is_fitted() and not self.routine.is_active:
                         gaze_xy = self._predict_gaze_scene_xy()
-                    self.display.show_scene(ext_frame, gaze_xy)
+                    cnn_xy = None
+                    if self.cnn is not None and not self.routine.is_active:
+                        cnn_xy = self._predict_cnn_scene_xy()
+                    self.display.show_scene(ext_frame, gaze_xy, cnn_xy)
 
             if self.routine.is_collecting:
                 self.routine.tick(
@@ -261,6 +271,8 @@ class App:
                     self._show_corner_markers()
                 # Reset the gaze smoother so the new fit starts clean.
                 self.smoother.reset()
+                if self.cnn_smoother is not None:
+                    self.cnn_smoother.reset()
 
     # ---- per-stage helpers --------------------------------------------------
 
@@ -282,6 +294,7 @@ class App:
         frame = crop_to_aspect_ratio(frame)
         self.last_eye_frame = frame.copy()
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        self.last_eye_gray = gray
 
         sample = self.pupil.detect(gray)
         confidence = sample.confidence if sample is not None else 0.0
@@ -370,7 +383,19 @@ class App:
         pred = self.mapper.predict(
             (float(self.last_pupil_center[0]), float(self.last_pupil_center[1]))
         )
-        avg_u, avg_v = self.smoother.add(pred)
+        return self._clip_to_scene(self.smoother.add(pred))
+
+    def _predict_cnn_scene_xy(self) -> Optional[tuple]:
+        """Same for the CNN. None without a pupil: it would still answer for a
+        closed eye."""
+        if self.last_pupil_center is None or self.scene_cam is None:
+            return None
+        u, v = self.cnn.predict(self.last_eye_gray)
+        return self._clip_to_scene(self.cnn_smoother.add(
+            (u * self.scene_cam.width, v * self.scene_cam.height)))
+
+    def _clip_to_scene(self, xy) -> tuple:
+        avg_u, avg_v = xy
         sw = self.scene_cam.width
         sh = self.scene_cam.height
         return (int(np.clip(avg_u, 0, sw - 1)),

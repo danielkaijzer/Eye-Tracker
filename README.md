@@ -78,7 +78,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     cameras/                # OpenCV camera sources + discovery
     pupil/                  # Pupil Labs detector + confidence/jump gates
     scene/                  # ArUco detection and screen→scene homography
-    gaze/                   # Polynomial mapper, 1€ smoother
+    gaze/                   # Polynomial mapper, trained CNN, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
     gaze_dataset.py         # Training data for the gaze CNN
@@ -132,6 +132,8 @@ graph TD
         ARUCO -. calibration only .-> CAL[Calibration routine<br/>screen→scene homography]
         CAL --> POLY
         POLY --> SMOOTH[1€ smoother]
+        CAP --> CNN[Gaze CNN, if trained]
+        CNN --> SMOOTH
     end
 
     subgraph Output

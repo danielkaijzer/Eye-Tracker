@@ -17,8 +17,8 @@ import time
 
 import numpy as np
 import torch
-from torch import nn
 
+from scripts.eyetracker.gaze.cnn import GazeNet
 from scripts.eyetracker.gaze_dataset import GazeDataset, sitting_folds
 
 BATCH = 128
@@ -26,29 +26,6 @@ LEARNING_RATE = 1e-3
 MAX_SHIFT = 0.06            # of the image width; ~40 px at 640
 MAX_CONTRAST = 0.2
 MAX_BRIGHTNESS = 0.1
-
-
-class GazeNet(nn.Module):
-    """(n, 1, height, width) images, 0-1 -> (n, 2) gaze, as a fraction of the
-    scene image. No global pooling: where the eye is in the image matters."""
-
-    def __init__(self, height: int, width: int):
-        super().__init__()
-        layers, channels = [], 1
-        for out in (16, 32, 64, 64):
-            layers += [nn.Conv2d(channels, out, 3, stride=2, padding=1),
-                       nn.BatchNorm2d(out), nn.ReLU()]
-            channels = out
-        self.features = nn.Sequential(*layers, nn.Flatten())
-        with torch.no_grad():
-            self.features.eval()
-            n = self.features(torch.zeros(1, 1, height, width)).shape[1]
-            self.features.train()
-        self.head = nn.Sequential(nn.Linear(n, 128), nn.ReLU(), nn.Dropout(0.3),
-                                  nn.Linear(128, 2))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return 0.5 + self.head(self.features(x - 0.5))
 
 
 def augment(x: torch.Tensor) -> torch.Tensor:
