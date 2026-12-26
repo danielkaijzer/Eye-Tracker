@@ -10,9 +10,12 @@ How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
 
 2. Copy that file to the training computer. It's images of an eye: not on GitHub.
 
-3. **Training computer** (once), Python 3.12, from the repo root. This is the build for
-   Windows with an NVIDIA card; it needs a recent NVIDIA driver:
+3. **Training computer** (once): install Git and Python 3.12, and update the NVIDIA
+   driver. Then in a Command Prompt (this PyTorch build is for Windows with an NVIDIA
+   card):
 
+       git clone https://github.com/danielkaijzer/Eye-Tracker.git
+       cd Eye-Tracker
        py -3.12 -m venv .venv
        .venv\Scripts\activate
        pip install torch --index-url https://download.pytorch.org/whl/cu132
@@ -25,6 +28,10 @@ How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
    The second line printed names the graphics card; "CPU (slow)" means torch can't see it.
    It prints the error on sittings the model never saw, next to the polynomial's, then
    saves `gaze_cnn.pt` (trained on everything) next to the data.
+
+   In a new Command Prompt, run `.venv\Scripts\activate` in the repo folder first.
+
+5. Copy `gaze_cnn.pt` back to `data/` on the Jetson, and keep the printed output.
 
 On the Jetson, PyTorch from `--index-url https://download.pytorch.org/whl/cpu` works in
 the `et` env for tests, but a full run would take about 2 hours.
