@@ -4,6 +4,7 @@ This is the only place that decides which concrete implementation of each
 ABC to use. Swap a class here (e.g. PolynomialGazeMapper -> TpsGazeMapper)
 and nothing else needs to change.
 """
+import functools
 import faulthandler
 
 import cv2
@@ -63,6 +64,7 @@ from scripts.eyetracker.display.tk_overlay import TkCalibrationOverlay
 from scripts.eyetracker.gaze.polynomial import PolynomialGazeMapper
 from scripts.eyetracker.gaze.smoothing import OneEuroSmoother
 from scripts.eyetracker.pupil.gating import ConfidenceGate, JumpGate
+from scripts.eyetracker.pupil.process import ProcessPupilDetector
 from scripts.eyetracker.pupil.pupil_labs import PupilLabsDetector
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
@@ -154,7 +156,8 @@ def _build_app(eye_index: int, cameras: list[int]) -> App:
     return App(
         eye_cam=eye_cam,
         scene_cam=scene_cam,
-        pupil=PupilLabsDetector(focal_length_px=EYE_CAM_FOCAL_LENGTH_PX),
+        pupil=ProcessPupilDetector(functools.partial(
+            PupilLabsDetector, focal_length_px=EYE_CAM_FOCAL_LENGTH_PX)),
         conf_gate=ConfidenceGate(threshold=CONF_THRESH),
         jump_gate=JumpGate(threshold_px=PUPIL_JUMP_THRESH,
                            buffer_size=PUPIL_BUFFER_SIZE),

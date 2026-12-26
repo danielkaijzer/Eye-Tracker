@@ -3,8 +3,9 @@
 The cameras already send JPEGs, so their original bytes are appended to one
 file per camera, with no re-encoding (no quality loss, almost no CPU). The
 cameras' grabber threads hand frames over (OpenCVCamera.set_frame_sink); a
-writer thread per camera does the disk work, so neither the App loop's speed
-nor a slow disk costs frames. Read back with dataset.Recording. On-disk format:
+writer thread per camera does the disk work, so a slow App loop or disk doesn't
+cost frames. Code that holds Python's GIL for long still would: keep it out of
+this process (pupil/process.py). Read back with dataset.Recording. On-disk format:
 docs/dataset_format.md.
 """
 import csv

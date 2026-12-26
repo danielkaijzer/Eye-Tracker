@@ -45,6 +45,7 @@ from scripts.eyetracker.cameras.v4l2 import (
 )
 
 IS_LINUX = sys.platform.startswith("linux")
+V4L2_BUFFERS = 10       # OpenCV's maximum
 
 
 @dataclass
@@ -103,6 +104,11 @@ class OpenCVCamera(CameraSource):
         self._cap = cap
         s = self.settings
         if IS_LINUX:
+            # Frames the driver can queue while the grabber is held up. Pupil
+            # detection blocks it (Python's GIL) for up to ~65 ms, and the
+            # default 4 buffers only cover 33 ms at 120 fps: frames were lost.
+            # Adds no delay, since the grabber always keeps the newest frame.
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, V4L2_BUFFERS)
             # Must precede the size request: V4L2 negotiates size per format.
             cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         if s.request_width is not None:
