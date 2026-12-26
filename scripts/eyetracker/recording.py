@@ -130,7 +130,7 @@ class StreamRecorder:
     def error(self) -> Optional[str]:
         return next((w.error for w in self._writers.values() if w.error), None)
 
-    def start(self) -> str:
+    def start(self, phase: str = "recording") -> str:
         """Start recording and return the session dir. Raises OSError if it
         can't (disk problem, or a camera that doesn't deliver JPEGs)."""
         for name, cam in self._cameras.items():
@@ -147,7 +147,7 @@ class StreamRecorder:
         self._meta = {
             "session_id": name,
             "created_at": datetime.datetime.now().astimezone().isoformat(),
-            "phase": "recording",
+            "phase": phase,
             # The same instant on both clocks: frame ts are monotonic.
             "clock_anchor": {"monotonic_s": time.monotonic(), "unix_s": time.time()},
             "cameras_at_start": info,

@@ -62,6 +62,23 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-25 · **Decision:** moving-target runs last 30 s; repeat them, re-seating the
+  headset in between. Following the dot takes real focus. In a 2 min run, a quadratic
+  pupil → scene fit from 30 s did about as well on later data as one from 60 s (27 vs
+  26 px), but a fit from one run was 97-194 px off on runs with the headset seated
+  differently: that variety is what the CNN needs.
+- 2026-12-25 · The 2D pupil detector's default size limit (100 px) silently rejected
+  pupils opened wide in a dim room (97-110 px): sampled detection 1% and 50% in two
+  runs, 84% and 99% with the limit at 150; smaller pupils unchanged. Clear pupil but
+  no detection → check this first. → `PUPIL_MAX_DIAMETER_PX`
+- 2026-12-25 · **Decision:** the moving target only glides, no jumps. One 2 min run,
+  pupil → scene fit tested on held-out segments: error during glides 18 px, at rest
+  15-17 px (33 px = 1°). After a jump the eye took ~320 ms to land within 1.5° and
+  ~500 ms to settle. Glide lag was only ~0-20 ms (the eye predicts smooth motion;
+  includes any eye/scene offset), but average speeds over 480 px/s gave 24 px.
+- 2026-12-25 · A moving dot drawn from the App loop would step at ~30 Hz, so it runs
+  in its own process: 100 Hz (p99 14.7 ms between draws) alongside a recording, with
+  0 missing camera frames. → `moving_target.py`
 - 2026-12-25 · Recording the cameras' original JPEG bytes costs almost no CPU and
   loses nothing: 20 s through the App at full rate, 0 missing frames (120.7 / 30.0
   fps), App loop still 30 Hz. 83 s of real use, headset on: 1 of 9,974 eye frames

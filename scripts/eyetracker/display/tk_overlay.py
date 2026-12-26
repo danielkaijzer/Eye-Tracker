@@ -262,6 +262,35 @@ class TkCalibrationOverlay(CalibrationOverlay):
         c = CALIB_TARGET_CENTER_RADIUS_PX
         canvas.create_oval(x - c, y - c, x + c, y + c, fill="red", outline="")
 
+    # ---- moving target (moving_target.py, in its own process) ----
+
+    def draw_message(self, x: int, y: int, title: str, text: str) -> None:
+        """Markers, the bullseye at its start point, and two lines of text."""
+        self._canvas.delete("all")
+        self._draw_aruco_corners()
+        self._draw_target(x, y)
+        self._canvas.create_text(x, y - 120, text=title, fill="white",
+                                 anchor="s", font=self._font(20))
+        self._canvas.create_text(x, y + 80, text=text, fill="#ffd000",
+                                 anchor="n", font=self._font(28))
+
+    def draw_moving_target(self, x: int, y: int) -> None:
+        """Markers and bullseye only; move_target() then just shifts it."""
+        self._canvas.delete("all")
+        self._draw_aruco_corners()
+        fixed = set(self._canvas.find_all())
+        self._draw_target(x, y)
+        for item in set(self._canvas.find_all()) - fixed:
+            self._canvas.addtag_withtag("target", item)
+        self._target_xy = (x, y)
+
+    def move_target(self, x: int, y: int) -> None:
+        """Move the bullseye and flush it to the X server."""
+        ox, oy = self._target_xy
+        self._canvas.move("target", x - ox, y - oy)
+        self._target_xy = (x, y)
+        self._root.update_idletasks()
+
     def _draw_active_indicators(self, x: int, y: int, routine) -> None:
         """Peripheral status around the active dot — quiet when healthy, loud
         when something is wrong — so the user can hold fixation and still see

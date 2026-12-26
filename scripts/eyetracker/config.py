@@ -117,6 +117,11 @@ DISPLAY_HEIGHT = 480
 # Clean pupils typically score > 0.8; 0.25 is permissive.
 CONF_THRESH = 0.25
 
+# Largest pupil the 2D detector accepts (long axis, px in the 640x480 image). The
+# library's default of 100 silently rejected pupils that open wide in a dark room
+# (97-110 px on the rig); the iris is ~200 px.
+PUPIL_MAX_DIAMETER_PX = 150
+
 # Outlier rejection on pupil center. A fast saccade to an extreme-gaze
 # angle moves the pupil ~200-300 px in a single 30fps frame, so the
 # threshold needs to accommodate that — only catches catastrophic flips.
@@ -203,6 +208,17 @@ CALIB_POSE_GUIDANCE = (
 # --val. Run it at a steep head angle to probe accuracy outside the calibrated
 # region.
 CALIB_VALIDATION_DEGREE = 3
+
+
+# ---- Moving target ('f') -----------------------------------------------------
+# A dot to follow during a full-rate recording (moving_target.py): glides
+# between random points with a short rest at each. No jumps: the eye needs ~0.5 s
+# to settle after one, and glides track just as accurately (docs/findings.md).
+TARGET_DURATION_S = 30              # short, so it gets run often: see findings.md
+TARGET_DRAW_HZ = 100
+TARGET_GLIDE_PX_S = (200, 450)      # average speed (peak ~1.6x); error grows above
+TARGET_HOLD_S = (0.2, 0.5)
+TARGET_EDGE_MARGIN_PX = 60
 
 
 # ---- ArUco corner markers ----------------------------------------------------
