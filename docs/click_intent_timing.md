@@ -4,6 +4,22 @@ The timing and sync notes are from a 2026-12-15 planning discussion and not meas
 the rig: treat every number as *unverified* (from vendor specs, driver behavior, or
 typical values) until the flash sync test confirms it on our hardware.
 
+## Thesis (2026-12-27)
+
+Pupil dynamics differ between motor intent (about to click) and passive looking, and a
+model can learn the difference from the eye images themselves. There is prior work on
+this; not reviewed here yet.
+
+- **Main model:** a CNN on the raw eye frames before each moment, not on processed gaze
+  points. `w` recordings keep every frame, so nothing is lost by deciding details later.
+- **To compare with:** models on gaze, pupil movement, pupil size and the cursor. The
+  thesis needs the image model to beat these among settled fixations, on sessions it
+  never saw.
+- **Watch out for light:** pupil size also follows screen and room brightness. Keep the
+  lighting steady, compare clicks and non-clicks within the same activity, and check
+  brightness in the scene video.
+- Pupil size is slow (~0.5-1 s, *unverified* here), so also try 1-2 s windows.
+
 ## Research goal
 
 Classify intent to click (yes/no) from gaze in the window before a mouse click.

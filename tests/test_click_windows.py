@@ -5,7 +5,7 @@ Runs standalone: python -m tests.test_click_windows (from the repo root).
 import numpy as np
 import pandas as pd
 
-from scripts.extras.click_windows import auc, cut, label_ends
+from scripts.extras.click_windows import auc, cut, label_ends, pupil_features
 
 
 def _label(end, presses, releases=None):
@@ -46,6 +46,25 @@ def test_cut_finds_the_frames_and_the_kind():
     assert (df["label"] == 1).sum() in (2, 3)
 
 
+def test_longer_windows():
+    presses, releases = np.array([10.0]), np.array([10.1])
+    assert label_ends(np.array([11.0]), presses, releases, 0.4)[0][0] == 0
+    assert label_ends(np.array([11.0]), presses, releases, 2.0)[0][0] == -1
+
+
+def test_size_ignores_the_level_but_sees_a_change():
+    ts = np.arange(480) / 120
+    pupil = pd.DataFrame({"ts": ts, "x": 300.0, "y": 200.0, "confidence": 1.0,
+                          "diameter": 50.0})
+    ends = np.array([3.0])
+    assert np.allclose(pupil_features(pupil, ends, 1.0)["size"], 0)
+    pupil["diameter"] = 50 + 5 * ts
+    grow = pupil_features(pupil, ends, 1.0)["size"][0]
+    assert (np.diff(grow) > 0).all()
+    pupil["diameter"] *= 2
+    assert np.allclose(pupil_features(pupil, ends, 1.0)["size"][0], grow)
+
+
 def test_auc():
     y = np.array([0, 0, 1, 1])
     assert auc(np.array([1, 2, 3, 4]), y) == 1
@@ -58,5 +77,7 @@ if __name__ == "__main__":
     test_windows_never_reach_back_to_an_earlier_click()
     test_no_windows_while_the_button_is_held()
     test_cut_finds_the_frames_and_the_kind()
+    test_longer_windows()
+    test_size_ignores_the_level_but_sees_a_change()
     test_auc()
     print("ok")

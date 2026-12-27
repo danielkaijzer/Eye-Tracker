@@ -340,6 +340,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Scope
 
+- 2026-12-27 · Pupil size doesn't help predict clicks yet (same 3 recordings as the next
+  entry): 0.58 on its own with 0.4 s windows (chance 0.44-0.56), 0.52 among fixations, and
+  nothing added to movement. Longer windows don't help: 1 s gives 0.55 / 0.49, 2 s 0.58 /
+  0.50, but 2 s leaves only 51 clicks, because windows can't reach back past an earlier
+  click. Longer windows need activities with slower clicking. → `extras/click_windows.py`
 - 2026-12-27 · First click prediction from pupil movement alone (98 clicks, 3 short
   recordings from one evening, tested on the one left out): AUC 0.73 (chance 0.42-0.57)
   for a click 0.1-0.2 s ahead. It's mostly "the eyes have stopped". Among fixations it's
