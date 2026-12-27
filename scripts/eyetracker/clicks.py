@@ -1,8 +1,12 @@
-"""Mouse-click log for full-rate recordings (Linux/X11).
+"""Mouse-click and cursor log for full-rate recordings (Linux/X11).
 
-Listens for raw mouse-button events from the X server (XInput2, through ctypes:
+Listens for raw mouse button and motion events from the X server (XInput2, through ctypes:
 no extra package, and no permission to read input devices). Works whichever
-window is clicked. Only buttons are requested, never keys.
+window is clicked. Only the mouse is requested, never keys.
+
+The cursor path is capped at one row per CURSOR_PERIOD_S: each row asks the X
+server for the position, and doing that 1000 times a second would hold the GIL
+more than the frame threads can spare.
 
 X stamps each event in milliseconds of the host monotonic clock, the clock the
 frame timestamps use. The mouse's own polling adds more than that: up to 8 ms at
@@ -19,10 +23,12 @@ import time
 from typing import Optional
 
 CLICKS_CSV_HEADER = ["ts", "recv_ts", "button", "action", "x", "y"]
+CURSOR_CSV_HEADER = ["ts", "x", "y"]
+CURSOR_PERIOD_S = 0.004         # 250 Hz, twice the eye cam's rate
 
 _SCROLL_BUTTONS = (4, 5, 6, 7)      # X reports the wheel as buttons
 _GENERIC_EVENT = 35
-_RAW_BUTTON_PRESS, _RAW_BUTTON_RELEASE = 15, 16
+_RAW_BUTTON_PRESS, _RAW_BUTTON_RELEASE, _RAW_MOTION = 15, 16, 17
 _ALL_MASTER_DEVICES = 1
 
 
@@ -59,7 +65,8 @@ def server_time_to_monotonic(x_ms: int, now_s: float) -> float:
 
 
 class ClickLogger:
-    """Appends every button press / release to <session_dir>/clicks.csv."""
+    """Appends every button press / release to <session_dir>/clicks.csv, and
+    the cursor's position while it moves to cursor.csv."""
 
     def __init__(self, session_dir: str):
         self.presses = 0
@@ -68,6 +75,13 @@ class ClickLogger:
         self._file = open(os.path.join(session_dir, "clicks.csv"), "w", newline="")
         self._csv = csv.writer(self._file)
         self._csv.writerow(CLICKS_CSV_HEADER)
+        self._cursor_file = open(os.path.join(session_dir, "cursor.csv"),
+                                 "w", newline="")
+        self._cursor_csv = csv.writer(self._cursor_file)
+        self._cursor_csv.writerow(CURSOR_CSV_HEADER)
+        self._moved_ts: Optional[float] = time.monotonic()  # logs the start position
+        self._cursor_due = self._cursor_flush = 0.0
+        self._cursor_xy = None
         self._thread = threading.Thread(target=self._run, daemon=True, name="clicks")
         self._thread.start()
 
@@ -107,7 +121,7 @@ class ClickLogger:
         self._opcode = op.value
         self._root = x.XDefaultRootWindow(self._dpy)
         bits = (C.c_ubyte * 3)()
-        for ev in (_RAW_BUTTON_PRESS, _RAW_BUTTON_RELEASE):
+        for ev in (_RAW_BUTTON_PRESS, _RAW_BUTTON_RELEASE, _RAW_MOTION):
             bits[ev >> 3] |= 1 << (ev & 7)
         mask = _EventMask(_ALL_MASTER_DEVICES, len(bits), bits)
         xi.XISelectEvents(self._dpy, self._root, mask, 1)
@@ -124,8 +138,31 @@ class ClickLogger:
             while self._x.XPending(self._dpy):
                 self._x.XNextEvent(self._dpy, ev)
                 self._handle(ev)
-            if self._stop_r in select.select([fd, self._stop_r], [], [])[0]:
+            wait = None
+            if self._moved_ts is not None:
+                wait = self._cursor_due - time.monotonic()
+                if wait <= 0:
+                    self._log_cursor()
+                    continue    # the query may have queued events select can't see
+            if self._stop_r in select.select([fd, self._stop_r], [], [], wait)[0]:
                 return
+
+    def _log_cursor(self) -> None:
+        """Write where the cursor is, timed at the latest motion event."""
+        ts, self._moved_ts = self._moved_ts, None
+        now = time.monotonic()
+        self._cursor_due = now + CURSOR_PERIOD_S
+        xy = self._pointer()
+        if xy == self._cursor_xy:
+            return              # moved less than a pixel, or against an edge
+        self._cursor_xy = xy
+        try:
+            self._cursor_csv.writerow([f"{ts:.3f}", *xy])
+            if now - self._cursor_flush > 1.0:
+                self._cursor_file.flush()
+                self._cursor_flush = now
+        except OSError as e:
+            print(f"[clicks] could not write: {e}")
 
     def _handle(self, ev: _XEvent) -> None:
         now = time.monotonic()
@@ -137,6 +174,9 @@ class ClickLogger:
         button, press = raw.detail, c.evtype == _RAW_BUTTON_PRESS
         ts = server_time_to_monotonic(raw.time, now)
         self._x.XFreeEventData(self._dpy, C.byref(c))
+        if c.evtype == _RAW_MOTION:
+            self._moved_ts = ts
+            return
         if button in _SCROLL_BUTTONS:
             return
         x, y = self._pointer()
@@ -162,10 +202,11 @@ class ClickLogger:
         self._x.XCloseDisplay(self._dpy)
         os.close(self._stop_r)
         os.close(self._stop_w)
-        try:
-            self._file.close()
-        except OSError as e:
-            print(f"[clicks] could not write: {e}")
+        for f in (self._file, self._cursor_file):
+            try:
+                f.close()
+            except OSError as e:
+                print(f"[clicks] could not write: {e}")
         return self.presses
 
 

@@ -150,6 +150,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   timestamps' monotonic clock: injected events were stamped within 1 ms (typical;
   worst 4.6 of 120). That excludes the mouse's own polling (~8 ms at 125 Hz).
   → `clicks.py`
+- 2026-12-27 · The cursor's path is logged too, capped at 250 Hz so a 1000 Hz mouse can't
+  slow the frame threads. With 1000 simulated moves/s for 3 s: 244 rows/s, times typically
+  0.5 ms off (worst 16). Not yet tried with the cameras running. → `cursor.csv`, `clicks.py`
 - 2026-12-25 · Baseline for the CNN: a quadratic from pupil position, tested on sittings
   it never saw, is off by 181 px median (~5.5°); always guessing the average gaze gives
   354 px. 7,167 samples, 11 sittings, 5 folds. With its own calibration the same
