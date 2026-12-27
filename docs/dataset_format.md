@@ -101,6 +101,11 @@ got it), `button` (1 left, 2 middle, 3 right, 8/9 side; the wheel isn't logged),
 on the camera windows, e.g. to focus them before pressing `w`. `metadata.json`
 `clicks` has the press count and screen size; null if clicks weren't logged.
 
+`cursor.csv` (Linux/X11, recordings after 2026-12-27) is the cursor's path: `ts` (same
+clock as `clicks.csv`), `x`, `y` in screen px. The first row is where it was at the start;
+after that there's a row only when it moved, at most 250 a second, so between rows it
+was still.
+
 `markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
 markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
 with the calibration's 0-3. They're hidden while a calibration runs. Use them to map

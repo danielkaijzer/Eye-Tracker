@@ -49,7 +49,10 @@ looking from gaze dynamics before a click. This is why every eye frame is record
 Plan and sync options: `docs/click_intent_timing.md`.
 
 - [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
-- [ ] Validate the click path with the flash sync test before collecting data
+- [ ] Validate the click path before collecting data. The flash sync test only covers the
+      cameras; click times were only checked with simulated clicks, not a physical mouse
+- [ ] Record with `w` while moving the mouse fast: check `cursor.csv` and that no eye
+      frames go missing
 - [ ] Later: hybrid mode (Jetson records, Mac front end over USB-C Ethernet):
       clock sync via chrony/LSL or a GPIO pulse, `NSEvent.timestamp` for
       clicks, measured clock offset in `metadata.json`
