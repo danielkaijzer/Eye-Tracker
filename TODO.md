@@ -34,8 +34,7 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       neighboring frames at 120 fps are nearly identical.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 320x240: 54-59 px
       median on unseen sittings, 41-42 after a simulated recenter (findings)
-- [x] Error vs number of sittings, and 320x240 with an extra layer (#65): both help (findings)
-- [ ] Run a 320x240 model live in the App: ~14 ms per image; check for lost eye frames
+- [ ] Check the 320x240 model live in the App (~14 ms per image): lost eye frames?
 - [ ] Predictions are squeezed toward the middle, mostly vertically (findings). Try smaller
       random shifts in training, checking that it still copes with headset slip.
 
