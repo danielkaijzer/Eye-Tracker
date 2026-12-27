@@ -41,17 +41,10 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       shifts (findings). Still ~86 down per 100 px after the 2026-12-27 retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
-## Click-intent data
+## Mouse clicks
 
-Comes after the gaze CNN: a second model that predicts wanting to click vs passive
-looking from gaze dynamics before a click. This is why every eye frame is recorded.
+Timing and sync options: `docs/click_timing.md`.
 
-Plan, activities and sync options: `docs/click_intent_timing.md`.
-
-- [ ] Pilot: `o`, a 30 s moving-target run, then ~15 min of `w` each for a game
-      (Minesweeper or similar) and Anki / reading. Then `extras/click_windows.py`: does
-      anything beat chance once the eyes have settled? (98 clicks so far: no)
-- [ ] After the pilot: compare with a cursor-only model, then train a CNN on the windows
 - [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
 - [ ] Validate the click path before collecting data. The flash sync test only covers the
       cameras; click times were only checked with simulated clicks, not a physical mouse

@@ -28,6 +28,9 @@ dist/
 .env*
 *.pem
 
+# Separate private repo, cloned here
+intent/
+
 # Old scripts
 scripts/.old/
 

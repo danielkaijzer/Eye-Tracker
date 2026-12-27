@@ -1,37 +1,12 @@
-# Click intent: data, labels and timing
+# Click timing: platform and sync notes
 
 The timing and sync notes are from a 2026-12-15 planning discussion and not measured on
 the rig: treat every number as *unverified* (from vendor specs, driver behavior, or
 typical values) until the flash sync test confirms it on our hardware.
 
-## Research goal
-
-Classify intent to click (yes/no) from gaze in the window before a mouse click.
-Pre-click gaze features span ~150–400 ms, so what matters most is aligning each
-click with the eye stream. A constant click↔eye offset is tolerable (it can be
-measured and subtracted); **jitter** is what hurts, because it smears features
-across frames.
-
-## Data and labels (decided 2026-12-27)
-
-- **Data:** ordinary computer use, not a custom task. Record everything with `w` and cut
-  it afterwards; saving only the time around clicks would lose the "no" examples.
-- **Label:** binary, straight from `clicks.csv`: does a click come shortly after this
-  moment? Reading, looking around and still deciding are all "no".
-  → `scripts/extras/click_windows.py`
-- **Score fixations separately.** Most "no" moments are easy because the eyes are moving.
-  Also compare with a model that only sees the cursor (`cursor.csv`), or it may just be
-  noticing the hand.
-- **Activities** should involve looking at many clickable things and clicking a few, all
-  over the screen, and run on the Jetson (browser is safest):
-  - Minesweeper, chess (click-to-move), poker, turn-based / strategy games, RPGs with
-    click-to-move (not ones where the button is held or clicked constantly)
-  - Anki by mouse: natural, but its buttons never move, so a model could learn the place
-  - Clicky reading: interactive fiction with choices in the text, clicking words to look
-    them up, Wikipedia
-  - Avoid shooters: the cursor is locked to the center
-- **Fallbacks:** a click-or-inspect grid task if this is too ambiguous (cue only readable
-  when looked at, cursor moved there either way); Webgrid as a benchmark later.
+What matters for mouse clicks is aligning them with the eye stream. A constant
+click↔eye offset is tolerable (it can be measured and subtracted); **jitter** isn't,
+because it smears the timing across frames.
 
 ## Why research capture stays on Linux
 

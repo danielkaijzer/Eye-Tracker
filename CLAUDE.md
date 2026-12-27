@@ -39,6 +39,13 @@
 - Project knowledge goes in the repo (findings, topic docs), not in Claude's
   local memory, which doesn't carry across machines.
 
+## Click-prediction work
+- Click-prediction code, results, notes and TODOs go only in `intent/`, never in this
+  repo's files, commits or PRs. This overrides the TODO and Findings rules above.
+- `intent/` is its own private repo, ignored by this one: pull and commit it separately.
+  Read its `TODO.md` and `findings.md` before working on click prediction. Run its code
+  from this repo's root (`python -m intent.<script>`).
+
 ## Environment
 - Python env: conda env `et`. Tests: `python -m pytest tests`.
 - Linux (Jetson Orin, V4L2) is the research platform: data collection and
