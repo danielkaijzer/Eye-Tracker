@@ -10,19 +10,26 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
-- 2026-12-26 · 320x240 eye images did worse than 160x120 with the same 4-layer network:
-  63-70 vs 58-64 px median on unseen sittings (3 seeds each, 12 sittings), 44-53 vs 38-40
-  with each session's offset removed. Not a verdict on resolution:
-  - The 320 models were also worse on images they trained on (35-47 vs 27-28 px), so they
-    learned less well rather than overfitting. Each of the last features saw 62 px of the
-    640 px image, less than a whole pupil (~90 px); at 160 it's 124 px. `GazeNet` now adds
-    a layer for larger images; not trained yet.
+- 2026-12-26 · More sittings help the CNN; more images per sitting don't. Trained on 1, 2,
+  4, 8 sittings: 134, 116, 81, 64 px on unseen ones (each sitting counted equally, 3
+  random picks). From 4 to 8 all 12 test sittings improved. But 900 images spread over
+  all the other sittings (~80 each) do as well as 5,600 (63 vs 62 px). With session
+  offsets removed the gain is small (45, 43, 44, 38): new sittings mostly teach it
+  headset placement. So re-seat often rather than record longer.
+  → `extras/learning_curve.py`
+- 2026-12-26 · **Decision:** train on 320x240 eye images, not 160x120. A small gain, median
+  px on unseen sittings (3 seeds each): 54-59 vs 58-64, and 41-42 vs 44-49 after a
+  simulated one-point recenter. It comes mostly from moving-target runs (42 vs 47);
+  counting each sitting equally they're about level (60-64 vs 60-66).
+  - It needs a 5th layer. With 4 layers 320x240 lost (63-70 px) and was worse even on
+    images it trained on (35-47 px, vs 25-26 with 5 layers): each of the last features saw
+    62 px of the 640 px image, less than a whole pupil (~90 px).
   - Detail isn't the main limit: within a calibration fixation, predictions scatter only
     ~8 px at either size.
-  - Predictions are squeezed toward the middle: moving gaze 100 px moves them ~93 px across
-    and ~82 px down at 160 (~89 and ~74 at 320). Correcting offset and stretch per session
-    leaves ~30 px at 160, 30-34 at 320. Cause unknown; the random shifts in training, which
-    leave the gaze unchanged, are a suspect.
+  - Predictions are squeezed toward the middle at both sizes: moving gaze 100 px moves them
+    ~94 px across and ~83 px down. Correcting offset and stretch per session leaves ~30 px.
+    Cause unknown; the random shifts in training, which leave the gaze unchanged, are a
+    suspect.
 - 2026-12-26 · First live run of the CNN (one new sitting, not in its training data): it
   beat a polynomial calibrated under a minute earlier. On a 30 s moving-dot run, median
   px: CNN 55, CNN after a one-point recenter 35, polynomial 96. The recentered CNN was
