@@ -340,6 +340,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Scope
 
+- 2026-12-27 · First click prediction from pupil movement alone (98 clicks, 3 short
+  recordings from one evening, tested on the one left out): AUC 0.73 (chance 0.42-0.57)
+  for a click 0.1-0.2 s ahead. It's mostly "the eyes have stopped". Among fixations it's
+  0.61 (chance 0.39-0.59), and 0.51 if the eyes must have been still for 0.2 s instead of
+  0.1, so what's left is "the eyes only just landed: no click yet". No sign of intent
+  beyond that; too few clicks to rule it out. → `extras/click_windows.py`
 - 2026-12-15 · Research goal: classify intent to click (yes/no) from gaze in
   the ~150–400 ms before a mouse click. → `docs/click_intent_timing.md`
 - 2026-09-24 · **Decision:** no frontend until the tracking fundamentals work. The
