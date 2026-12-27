@@ -15,6 +15,7 @@ roughly what a headset sitting slightly differently does.
 import argparse
 import os
 import time
+from typing import Optional, Tuple
 
 import numpy as np
 import torch
@@ -29,12 +30,15 @@ MAX_CONTRAST = 0.2
 MAX_BRIGHTNESS = 0.1
 
 
-def augment(x: torch.Tensor) -> torch.Tensor:
-    """Random shift (edges repeated), contrast and brightness, per image."""
+def augment(x: torch.Tensor, shift: Optional[Tuple[float, float]] = None
+            ) -> torch.Tensor:
+    """Random shift (edges repeated), contrast and brightness, per image.
+    shift: the most across and down, as fractions of the image width."""
     n, _, h, w = x.shape
-    dev, m = x.device, max(1, round(MAX_SHIFT * w))
-    dx = torch.randint(-m, m + 1, (n, 1, 1), device=dev)
-    dy = torch.randint(-m, m + 1, (n, 1, 1), device=dev)
+    dev = x.device
+    mx, my = (round(m * w) for m in shift or (MAX_SHIFT, MAX_SHIFT))
+    dx = torch.randint(-mx, mx + 1, (n, 1, 1), device=dev)
+    dy = torch.randint(-my, my + 1, (n, 1, 1), device=dev)
     rows = (torch.arange(h, device=dev).view(1, h, 1) + dy).clamp(0, h - 1)
     cols = (torch.arange(w, device=dev).view(1, 1, w) + dx).clamp(0, w - 1)
     x = x[torch.arange(n, device=dev).view(n, 1, 1), 0, rows, cols][:, None]
@@ -46,7 +50,7 @@ def augment(x: torch.Tensor) -> torch.Tensor:
 
 
 def train(images: torch.Tensor, gaze: torch.Tensor, scale: torch.Tensor,
-          epochs: int) -> GazeNet:
+          epochs: int, shift: Optional[Tuple[float, float]] = None) -> GazeNet:
     """images: uint8 (n, h, w); gaze: fractions; scale: scene (w, h) in px."""
     model = GazeNet(*images.shape[1:]).to(images.device)
     opt = torch.optim.AdamW(model.parameters(), weight_decay=1e-2)
@@ -58,7 +62,7 @@ def train(images: torch.Tensor, gaze: torch.Tensor, scale: torch.Tensor,
         order = torch.randperm(len(images), device=images.device)
         for b in range(batches):
             i = order[b * BATCH:(b + 1) * BATCH]
-            out = model(augment(images[i][:, None].float() / 255))
+            out = model(augment(images[i][:, None].float() / 255, shift))
             # Distance in units of 100 px; less swayed by bad labels than squares.
             loss = ((out - gaze[i]) * scale / 100).norm(dim=1).mean()
             opt.zero_grad()
@@ -93,9 +97,14 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--shift", type=float, nargs=2, default=[MAX_SHIFT, MAX_SHIFT],
+                    metavar=("ACROSS", "DOWN"), help="largest random shift in "
+                    "training, as fractions of the image width (default: %(default)s)")
     a = ap.parse_args()
     if a.epochs < 1:
         ap.error("--epochs must be at least 1")
+    if not 0 <= min(a.shift) <= max(a.shift) < 0.5:
+        ap.error("--shift must be from 0 to 0.5")
     out_path = a.out or os.path.join(os.path.dirname(a.data), "gaze_cnn.pt")
     torch.manual_seed(a.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -116,7 +125,7 @@ def main() -> None:
     for f, (tr, te) in enumerate(sitting_folds(s, a.folds)):
         start = time.monotonic()
         i, j = tr.index.to_numpy(), te.index.to_numpy()
-        model = train(images[i], gaze[i], scale, a.epochs)
+        model = train(images[i], gaze[i], scale, a.epochs, a.shift)
         cnn[j] = (predict(model, images[j]) * scale).cpu().numpy()
         poly[j] = polynomial(tr, te)
         cnn_err[j] = np.linalg.norm(cnn[j] - truth[j], axis=1)
@@ -132,12 +141,12 @@ def main() -> None:
        "pupil_y"]].assign(cnn_x=cnn[:, 0], cnn_y=cnn[:, 1], poly_x=poly[:, 0],
                           poly_y=poly[:, 1]).to_csv(held_out, index=False)
 
-    model = train(images, gaze, scale, a.epochs)
+    model = train(images, gaze, scale, a.epochs, a.shift)
     torch.save({"model": {k: v.cpu() for k, v in model.state_dict().items()},
                 "image_size": [images.shape[2], images.shape[1]],
                 "scene_size": data.scene_size[0].tolist(),
                 "samples": len(data), "sittings": int(s["sitting"].nunique()),
-                "epochs": a.epochs, "seed": a.seed,
+                "epochs": a.epochs, "seed": a.seed, "shift": a.shift,
                 "held_out_median_px": float(np.median(cnn_err))}, out_path)
     print(f"\nTrained on everything and saved: {os.path.abspath(out_path)}")
 

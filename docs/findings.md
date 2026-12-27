@@ -30,6 +30,11 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
     ~94 px across and ~83 px down. Correcting offset and stretch per session leaves ~30 px.
     Cause unknown; the random shifts in training, which leave the gaze unchanged, are a
     suspect.
+  - One fixed stretch for all sessions doesn't fix the squeeze: with factors from the other
+    folds, error after a simulated recenter stayed at 41-42 px. It differs per session.
+  - Why the shifts are a suspect: they go up to ±38 px of the 640 px image, while the pupil
+    moves only ~29 px vertically within a session (~72 across). It sits 15-20 px differently
+    between sittings, though, so some shift is probably still needed.
 - 2026-12-26 · First live run of the CNN (one new sitting, not in its training data): it
   beat a polynomial calibrated under a minute earlier. On a 30 s moving-dot run, median
   px: CNN 55, CNN after a one-point recenter 35, polynomial 96. The recentered CNN was
