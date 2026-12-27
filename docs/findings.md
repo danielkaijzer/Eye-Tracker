@@ -130,8 +130,13 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - Before 2026-06 · Polynomial ceiling: a narrow central grid gave 0.39° avg /
   0.94° max LOO; a wider grid made the fit worse everywhere (~1.56° avg). Don't
   tune the polynomial (degree, grid size, point count). → `docs/calibration_coverage.md`
-- Standing · Benchmark: Pupil Labs Neon, ~0.5–1° (model-based, multi-glint, slip
-  correction).
+- 2026-12-27 · Benchmark: Pupil Labs Neon, 1.8° uncalibrated and 1.3° with an offset
+  correction (medians across subjects, 60°×35° field, published by Pupil Labs). The offset
+  correction is comparable to our one-point recenter, but our numbers are one person on a
+  21.5" monitor, so they aren't like for like.
+  → https://pupil-labs.com/blog/eye-tracker-accuracy, https://zenodo.org/records/18504792
+- **Superseded 2026-12-27** (published figures, above) · Benchmark: Pupil Labs Neon,
+  ~0.5–1° (model-based, multi-glint, slip correction).
 
 - 2026-12-25 · First look at gaze around clicks (22 clicks, one session, quadratic fit
   from a moving-dot run, constant offset removed): gaze was nearest the click ~0.2-0.3 s
