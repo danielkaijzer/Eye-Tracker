@@ -1,4 +1,4 @@
-# Data I want to Collect during calibration sequence and clicking game
+# Data I want to Collect during calibration sequence
 
 - Camera intrinsics inluding
     - focal + principal point
@@ -15,18 +15,13 @@
 - Ground truth pixel location
 - Vector from ground truth pixel to scene camera optical center
 - ArUcO locations
-- phase tag (calibration vs clicking game vs optical flow)
+- phase tag (calibration vs optical flow)
 - subject ID
 - glasses enum (glasses vs contacts vs nothing)
 - headset model version
 - per-subject kappa angle
 - py3d version
 - pupil_detector version
-
-For clicking game:
-- click_pixel_x
-- click_pixel_y
-- click_timestamp
 
 Maybe (if I add these sensors):
 - Depth sensor data (for distance) timestamped

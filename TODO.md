@@ -86,8 +86,6 @@ Timing and sync options: `docs/click_timing.md`.
       the screen" while the screen is in full view. Skip the message then.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
       gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
-- [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the
-      press (`docs/findings.md`). 22 of 32 clicks could be placed with all 4 markers.
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
 - [ ] Reject corrupt MJPEG frames in the App. `nodrop=1` lets uvcvideo deliver
       frames it flags as corrupt: 3 in one handheld flash run (cables moving),
