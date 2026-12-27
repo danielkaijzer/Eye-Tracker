@@ -46,8 +46,12 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 Comes after the gaze CNN: a second model that predicts wanting to click vs passive
 looking from gaze dynamics before a click. This is why every eye frame is recorded.
 
-Plan and sync options: `docs/click_intent_timing.md`.
+Plan, activities and sync options: `docs/click_intent_timing.md`.
 
+- [ ] Pilot: `o`, a 30 s moving-target run, then ~15 min of `w` each for a game
+      (Minesweeper or similar) and Anki / reading. Then `extras/click_windows.py`: does
+      anything beat chance once the eyes have settled? (98 clicks so far: no)
+- [ ] After the pilot: compare with a cursor-only model, then train a CNN on the windows
 - [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
 - [ ] Validate the click path before collecting data. The flash sync test only covers the
       cameras; click times were only checked with simulated clicks, not a physical mouse
@@ -91,8 +95,6 @@ Plan and sync options: `docs/click_intent_timing.md`.
       gives 4 corners): all 4 were seen in 58% of a real session, 2+ in 86%.
 - [ ] Map clicks into the scene image as gaze labels, using gaze ~0.2-0.3 s before the
       press (`docs/findings.md`). 22 of 32 clicks could be placed with all 4 markers.
-- [ ] Pick eye frames in a window before each click, plus matching no-click windows.
-      Skip clicks on the camera windows.
 - [ ] Log calibration-dot onset times on the host clock (flip-accurate at 100 Hz)
 - [ ] Reject corrupt MJPEG frames in the App. `nodrop=1` lets uvcvideo deliver
       frames it flags as corrupt: 3 in one handheld flash run (cables moving),

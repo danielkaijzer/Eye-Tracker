@@ -106,6 +106,11 @@ clock as `clicks.csv`), `x`, `y` in screen px. The first row is where it was at 
 after that there's a row only when it moved, at most 250 a second, so between rows it
 was still.
 
+`python -m scripts.extras.click_windows` adds `pupil.csv` (`frame, ts, x, y, confidence`
+per eye frame) and `click_windows.csv`, a row per labelled window of eye frames:
+`end_ts`, `first_frame`, `last_frame` (both included), `label` (1 = a click follows),
+`to_click_s` (`inf` = no later click) and `kind`. The rules are in the script.
+
 `markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
 markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
 with the calibration's 0-3. They're hidden while a calibration runs. Use them to map
