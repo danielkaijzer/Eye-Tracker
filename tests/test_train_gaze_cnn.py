@@ -49,6 +49,13 @@ def test_augment_moves_the_picture_only():
     assert ((peaks // 64 - 24).abs() <= m).all() and ((peaks % 64 - 32).abs() <= m).all()
 
 
+def test_shift_can_differ_across_and_down():
+    x = torch.zeros(64, 1, 48, 64)
+    x[:, :, 24, 32] = 1
+    peaks = T.augment(x, (0.1, 0.0)).flatten(1).argmax(1)
+    assert (peaks // 64 == 24).all() and len((peaks % 64).unique()) > 5
+
+
 def test_learns_where_the_eye_looks(monkeypatch):
     monkeypatch.setattr(T, "MAX_SHIFT", 0.0)    # here the place is the answer
     monkeypatch.setattr(T, "BATCH", 25)

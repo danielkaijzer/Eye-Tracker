@@ -10,6 +10,24 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-26 · Smaller random shifts in training don't fix the CNN's squeeze toward the
+  middle, so the shift stays at 0.06 of the image width. 320x240, 3 seeds each, 12 sittings;
+  px are medians on unseen sittings:
+
+  | Shift across, down | Error | After simulated recenter | Gaze moves 100 px: CNN across, down |
+  |---|---|---|---|
+  | 0.06, 0.06 (now) | 54-59 | 41-42 | 95, 84 |
+  | 0.04, 0.04 | 50-55 | 39-41 | 95, 84 |
+  | 0.04, 0.02 | 50-55 | 40-45 | 95, 82 |
+  | 0.02, 0.02 | 50-57 | 39-43 | 94, 82 |
+
+  - 0.04, 0.04 may be slightly better, but not clearly: counting sittings equally, -1 px
+    after a recenter (95% range -3 to +1). Compare again once there are new sittings.
+  - 0.02 down hurts a weak sitting: sitting 5 went from 68 to 96-97 px after a recenter.
+  - About half of the vertical squeeze is there on images the model trained on (91 down, vs
+    84 on unseen ones), so it's partly how it's trained, not only new headset placements.
+    It's stronger on calibrations (~82) than on moving-target runs (~90).
+  → `train_gaze_cnn --shift`, `extras/simulate_recenter.py`
 - 2026-12-26 · More sittings help the CNN; more images per sitting don't. Trained on 1, 2,
   4, 8 sittings: 134, 116, 81, 64 px on unseen ones (each sitting counted equally, 3
   random picks). From 4 to 8 all 12 test sittings improved. But 900 images spread over
@@ -28,8 +46,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
     ~8 px at either size.
   - Predictions are squeezed toward the middle at both sizes: moving gaze 100 px moves them
     ~94 px across and ~83 px down. Correcting offset and stretch per session leaves ~30 px.
-    Cause unknown; the random shifts in training, which leave the gaze unchanged, are a
-    suspect.
+    Not caused by the random shifts in training (next entry up).
+  - One fixed stretch for all sessions doesn't fix the squeeze: with factors from the other
+    folds, error after a simulated recenter stayed at 41-42 px. It differs per session.
 - 2026-12-26 · First live run of the CNN (one new sitting, not in its training data): it
   beat a polynomial calibrated under a minute earlier. On a 30 s moving-dot run, median
   px: CNN 55, CNN after a one-point recenter 35, polynomial 96. The recentered CNN was

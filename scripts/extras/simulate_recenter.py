@@ -85,6 +85,14 @@ def simulate(df: pd.DataFrame):
     return pd.concat(samples), pd.DataFrame(anypoint), pd.DataFrame(carried)
 
 
+def movement(df: pd.DataFrame, model: str = "cnn") -> np.ndarray:
+    """How far predictions move, across and down, when gaze moves 100 px: the median
+    over sessions. Below 100 = squeezed toward the middle."""
+    return np.median([[100 * np.polyfit(s[f"scene_{c}"], s[f"{model}_{c}"], 1)[0]
+                       for c in "xy"]
+                      for _, s in df.groupby("session") if len(s) >= 100], axis=0)
+
+
 def summary(samples: pd.DataFrame, by=None) -> pd.DataFrame:
     groups = samples.groupby(["model"] + ([by] if by else []))
     out = groups[["before", "after", "best"]].quantile([0.5, 0.9]).unstack()
@@ -99,6 +107,8 @@ def main() -> None:
     samples, anypoint, carried = simulate(df)
     print(f"{samples['session'].nunique()} of {df['session'].nunique()} sessions used. "
           "Error in scene px; best = the session's own median error removed.")
+    across, down = movement(df)
+    print(f"When gaze moves 100 px, the CNN's moves {across:.0f} across, {down:.0f} down.")
     for by in (None, "source", "sitting"):
         print(f"\n{'Overall' if by is None else 'By ' + by}:")
         print(summary(samples, by).to_string())

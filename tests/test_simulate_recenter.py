@@ -2,7 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from scripts.extras.simulate_recenter import by_distance_to_middle, recenter_points, simulate
+from scripts.extras.simulate_recenter import (by_distance_to_middle, movement,
+                                              recenter_points, simulate)
 
 
 def _session(name, start, targets, offset, source="calibration", step=0.1):
@@ -40,3 +41,11 @@ def test_middle_point_and_gaps():
     assert len(recenter_points(run)) == 7           # 75 samples in windows of 10
     run.loc[5:, "time"] += 5
     assert len(recenter_points(run)) == 6           # the first now has a gap in it
+
+
+def test_movement_measures_the_squeeze():
+    g = np.random.default_rng(0).uniform(0, 1000, (200, 2))
+    df = pd.DataFrame({"session": np.repeat(["a", "b"], 100), "scene_x": g[:, 0],
+                       "scene_y": g[:, 1], "cnn_x": 0.9 * g[:, 0] + 50,
+                       "cnn_y": 0.8 * g[:, 1]})
+    np.testing.assert_allclose(movement(df), [90, 80])
