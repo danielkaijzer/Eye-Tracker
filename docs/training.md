@@ -4,7 +4,7 @@ Data is recorded and packed on the Jetson; training runs on any computer with a 
 How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
 
 1. **Jetson:** label new moving-target runs (`python -m scripts.extras.label_recording
-   <session>`), then pack everything into `data/gaze_training.npz` (~140 MB):
+   <session>`), then pack everything into `data/gaze_training.npz` (~600 MB):
 
        python -m scripts.eyetracker.gaze_dataset
 
@@ -35,4 +35,4 @@ How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
    loads it at startup and draws its gaze as a green dot; no calibration needed.
 
 On the Jetson, PyTorch from `--index-url https://download.pytorch.org/whl/cpu` works in
-the `et` env for tests, but a full run would take about 2 hours.
+the `et` env for tests, but a full run would take many hours.
