@@ -40,14 +40,16 @@ OFF_TARGET_PX = 100         # ~3 degrees; the fit itself is good to ~0.5
 
 
 def _detect_pupils(args) -> list:
+    """(x, y, confidence, diameter) per frame; the diameter is the ellipse's long
+    axis, which looking sideways doesn't shorten."""
     session, frames = args
     cv2.setNumThreads(1)
     rec, det, out = Recording(session), make_detector_2d(), []
     for i in frames:
         img = rec.read("eye", i, gray=True)
         r = det.detect(np.ascontiguousarray(img)) if img is not None else None
-        out.append((*r["ellipse"]["center"], r["confidence"]) if r
-                   else (math.nan, math.nan, 0.0))
+        out.append((*r["ellipse"]["center"], r["confidence"], max(r["ellipse"]["axes"]))
+                   if r else (math.nan, math.nan, 0.0, math.nan))
     return out
 
 

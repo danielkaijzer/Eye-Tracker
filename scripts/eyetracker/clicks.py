@@ -10,7 +10,7 @@ more than the frame threads can spare.
 
 X stamps each event in milliseconds of the host monotonic clock, the clock the
 frame timestamps use. The mouse's own polling adds more than that: up to 8 ms at
-125 Hz (docs/click_intent_timing.md).
+125 Hz (docs/click_timing.md).
 """
 import csv
 import ctypes as C
