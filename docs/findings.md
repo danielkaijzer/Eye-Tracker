@@ -138,11 +138,6 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - **Superseded 2026-12-27** (published figures, above) · Benchmark: Pupil Labs Neon,
   ~0.5–1° (model-based, multi-glint, slip correction).
 
-- 2026-12-25 · First look at gaze around clicks (22 clicks, one session, quadratic fit
-  from a moving-dot run, constant offset removed): gaze was nearest the click ~0.2-0.3 s
-  before the press (median ~40 px, ~1°), 86 px at 1 s before and 87 px at 0.4 s after.
-  So a click labels the gaze just before it, not at it.
-
 ## Cameras
 
 - 2026-12-25 · Mouse clicks are logged through X11 (XInput2 raw events), not evdev: no
