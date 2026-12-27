@@ -43,7 +43,7 @@ class CnnGaze:
     """A trained model file, ready to run on live eye frames."""
 
     def __init__(self, path: str):
-        torch.set_num_threads(1)    # ~14 ms; more would compete with the cameras
+        torch.set_num_threads(1)    # ~5 ms at 160x120; more would compete with the cameras
         saved = torch.load(path, weights_only=True, map_location="cpu")
         self.size = tuple(saved["image_size"])      # width, height
         self.held_out_median_px = saved["held_out_median_px"]
