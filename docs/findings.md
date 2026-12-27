@@ -10,6 +10,29 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-27 · **Decision:** train on 160x120 eye images again. Retrained with 11 new
+  moving-target runs (10,684 samples, 13 sittings), 3 seeds each, median px on unseen
+  sittings, before → after a simulated recenter:
+
+  | | Original 12 sittings, old data | Same 12, with the new runs | The new sitting |
+  |---|---|---|---|
+  | 160x120 | 58-64 → 44-49 | 45-52 → 36-39 | 103-120 → 43-46 |
+  | 320x240 | 54-59 → 41-42 | 51-54 → 35-36 | 120-151 → 46-48 |
+
+  - The new runs helped both sizes: counting the 12 sittings equally, 4-5 px after a
+    recenter. (The folds also changed, so other training sittings differ a little.)
+  - After a recenter the sizes tie. Without one 160 did better on the new sitting, and it's
+    ~3x faster (5 vs 14 ms on the Jetson).
+- 2026-12-27 · A new sitting can be far off without a recenter. The live 320x240 model was
+  143 px off (~130 px too high) on the 2026-12-26 evening runs, 49 px with the `o` recenter
+  done before them: press `o` every session.
+  - The offset stayed at 105-149 px through all 11 re-seats, so re-seating within one session
+    adds less variety than recording on another day.
+  - Not viewing distance (59-92 cm, no relation). Cause unknown. The cameras are bolted
+    down; a different fit is enough, since 130 px is only ~7 px in the eye image.
+  - Runs with the head tilted 17° and 14°: 47 and 71 px after the recenter; the closest run
+    (59 cm): 86. One run each.
+  - 0 missing frames in 11 runs with the 320x240 model live.
 - 2026-12-26 · Smaller random shifts in training don't fix the CNN's squeeze toward the
   middle, so the shift stays at 0.06 of the image width. 320x240, 3 seeds each, 12 sittings;
   px are medians on unseen sittings:
@@ -35,7 +58,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   offsets removed the gain is small (45, 43, 44, 38): new sittings mostly teach it
   headset placement. So re-seat often rather than record longer.
   → `extras/learning_curve.py`
-- 2026-12-26 · **Decision:** train on 320x240 eye images, not 160x120. A small gain, median
+- **Superseded 2026-12-27** (more data, new sitting: 160x120 again) · 2026-12-26 ·
+  **Decision:** train on 320x240 eye images, not 160x120. A small gain, median
   px on unseen sittings (3 seeds each): 54-59 vs 58-64, and 41-42 vs 44-49 after a
   simulated one-point recenter. It comes mostly from moving-target runs (42 vs 47);
   counting each sitting equally they're about level (60-64 vs 60-66).

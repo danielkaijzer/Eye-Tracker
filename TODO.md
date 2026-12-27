@@ -14,8 +14,9 @@ What we've learned so far: `docs/findings.md`.
 
 In order; details in the items below. Update this list at every milestone.
 
-1. Collect many 30 s moving-target runs, re-seating the headset before each one
-2. Run a 320x240 CNN live, then retrain once there are ~8 new sittings (CNN gaze model)
+1. Collect 30 s moving-target runs on many different days: 2-4 per session, re-seating the
+   headset before each one, `o` first
+2. Score the live CNN on each new session before retraining (CNN gaze model)
 3. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
 4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
 5. Record the rig calibration in session `metadata.json`, then polish data collection
@@ -27,18 +28,17 @@ In order; details in the items below. Update this list at every milestone.
 ## CNN gaze model
 
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
-7,614 samples from 12 sittings (4,395 calibration, 3,219 moving-target), one person.
+10,684 samples from 13 sittings (4,425 calibration, 6,259 moving-target), one person.
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 320x240: 54-59 px
-      median on unseen sittings, 41-42 after a simulated recenter (findings)
-- [ ] Check the 320x240 model live in the App (~14 ms per image): lost eye frames?
-- [ ] At the next retrain, compare `--shift 0.04 0.04` with the default again: maybe
-      slightly better, not clear on 12 sittings (findings)
+- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on the
+      original 12 sittings: 45-52 px median, 36-39 after a simulated recenter (findings)
+- [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
+      more days of data fix it.
 - [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training
-      shifts (findings). Check again after the next retrain; if it stays, try a 3-5 point
+      shifts (findings). Still ~86 down per 100 px after the 2026-12-27 retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
 ## Click-intent data

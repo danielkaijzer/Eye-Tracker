@@ -122,13 +122,13 @@ def read_eye(row) -> np.ndarray:
 
 
 class GazeDataset:
-    """Indexable (image, gaze) pairs, all decoded up front (77 kB each at the
+    """Indexable (image, gaze) pairs, all decoded up front (19 kB each at the
     default size).
 
     image: float32 (1, height, width), 0-1. gaze: float32 (x, y) as a fraction
     of the scene image; to_px() converts back."""
 
-    def __init__(self, samples: pd.DataFrame, size: Tuple[int, int] = (320, 240),
+    def __init__(self, samples: pd.DataFrame, size: Tuple[int, int] = (160, 120),
                  images: Optional[np.ndarray] = None):
         self.samples = samples.reset_index(drop=True)
         self.scene_size = self.samples[["scene_w", "scene_h"]].to_numpy(np.float32)
@@ -168,7 +168,7 @@ class GazeDataset:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Pack the training data into one file.")
     ap.add_argument("--out", default=os.path.join("data", "gaze_training.npz"))
-    ap.add_argument("--width", type=int, default=320, help="image width (4:3)")
+    ap.add_argument("--width", type=int, default=160, help="image width (4:3)")
     ap.add_argument("--every", type=float, default=0.1,
                     help="seconds between frames taken from a recording")
     a = ap.parse_args()
