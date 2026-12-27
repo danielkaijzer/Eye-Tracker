@@ -80,7 +80,7 @@ Eccentricity is the right axis to bin by, for three reasons:
    eccentricity exposes exactly the trend that a single average hides.
 2. **It's resolution- and lens-independent.** "30 px of error" means different things
    at 720p vs 4K, or with a wide vs narrow lens. Degrees of visual angle are comparable
-   across rigs and are the unit accuracy is quoted in (Pupil Labs Neon is ~0.5–1°).
+   across rigs and are the unit accuracy is quoted in (Pupil Labs Neon is 1.8° uncalibrated, 1.3° offset-corrected).
 3. **It maps onto how the eye actually works.** The scene camera points roughly along
    head-forward, so scene-frame eccentricity ≈ the eye's rotation away from
    head-forward — i.e. where in the **oculomotor range** the user is. People turn their
