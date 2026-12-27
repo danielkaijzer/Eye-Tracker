@@ -35,11 +35,11 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 320x240: 54-59 px
       median on unseen sittings, 41-42 after a simulated recenter (findings)
 - [ ] Check the 320x240 model live in the App (~14 ms per image): lost eye frames?
-- [ ] Predictions are squeezed toward the middle, mostly vertically (findings). Train with
-      smaller random shifts (`--shift`, `smaller-shifts`). To beat, at 320x240: 41-42 px
-      after a simulated recenter, 54-59 before. Repeat it once there are new sittings: with
-      more real headset placements, less made-up shift may be needed.
-- [ ] If the squeeze stays: a 3-5 point recenter that corrects stretch as well as offset
+- [ ] At the next retrain, compare `--shift 0.04 0.04` with the default again: maybe
+      slightly better, not clear on 12 sittings (findings)
+- [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training
+      shifts (findings). Check again after the next retrain; if it stays, try a 3-5 point
+      recenter that corrects stretch as well as offset, or less dropout
 
 ## Click-intent data
 
