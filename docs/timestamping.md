@@ -135,6 +135,17 @@ never changes during a calibration. The value is recorded per session
 (`eye_cam.exposure_ms` in `metadata.json`). Settle with the headset on: on
 anything else, the target won't match the eye.
 
+## Why not macOS
+
+*Unverified:* from vendor docs and driver behavior, not tested on our cameras.
+
+- Its UVC driver discards the camera's PTS/SCR. AVFoundation and OpenCV only give
+  host-arrival time, which includes USB transfer and scheduling jitter.
+- libuvc can read PTS/SCR there, but needs `sudo` and exclusive device access, so
+  OpenCV can't capture from the same camera. GUIs running as root misbehave, so it
+  would take a separate root capture process feeding the App over shared memory.
+- libuvc on macOS has a history of breaking across OS updates.
+
 ## Known issues
 
 - With `nodrop=1`, uvcvideo also delivers video frames it flags as corrupt.

@@ -101,7 +101,6 @@ docs/                       # Implementation notes, citations, architecture
     data_collection.md              # Fields the data-collection pipeline captures
     dataset_format.md               # On-disk format for sessions + calibration artifacts
     timestamping.md                 # Camera-clock frame timestamps (Linux) + eye/scene offset
-    click_timing.md                 # Mouse clicks: platform and clock-sync notes
     citations/                      # references.bib + references.tex
 
 data/                       # Calibration sessions + recordings (gitignored)

@@ -115,6 +115,10 @@ screen positions such as clicks into the scene image.
 the top of the screen appears, changes or clears (empty text). It draws the eyes, so
 leave those moments out of anything about natural gaze.
 
+An optional `notes` string in `metadata.json`, added by hand, says what was imperfect about a
+recording (e.g. the wearer looked away). Nothing reads it yet. It isn't in `gaze_labels.csv`
+because relabeling overwrites that file.
+
 Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.csv`: one row per draw (~100 Hz): `ts` (host monotonic, when the draw was
   sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`
