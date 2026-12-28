@@ -38,6 +38,7 @@ from scripts.eyetracker.calibration.targets import TargetPattern
 from scripts.eyetracker.config import ARUCO_IDS, CALIB_SAMPLE_TIMEOUT_S
 from scripts.eyetracker.gaze.base import FitReport, GazeMapper
 from scripts.eyetracker.gaze.polynomial import PolynomialGazeMapper
+from scripts.eyetracker.gaze.recenter import recenter_gaze
 from scripts.eyetracker.pupil.gating import JumpGate
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
@@ -381,27 +382,12 @@ class CalibrationRoutine:
         if n < 1:
             print("No point captured — nothing adjusted.")
             return
-        if self._cnn_errors:
-            # Median error over the point, as in extras/simulate_recenter.py.
-            error = np.median(self._cnn_errors, axis=0)
-            self.cnn.recenter(error)
-            off = np.linalg.norm(error * self.scene_size)
-            print(f"CNN recentered: gaze was off by {off:.0f}px here.")
         if self.session_dir is not None:
             write_session_metadata(self.session_dir, self._build_snapshot(),
                                    report=None, degree=self.mapper_degree,
                                    phase="recenter")
-        if not self.mapper.is_fitted():
-            return
-        before = self.mapper.predict(self.captured_pupil[0])
-        shift = self.mapper.recenter(self.captured_pupil[0], self.captured_scene[0])
-        if shift is None:
-            print("Recenter failed: too far from the current calibration — "
-                  "recalibrate with 'c'.")
-            return
-        moved = math.dist(before, self.captured_scene[0])
-        print(f"Polynomial recentered: gaze was off by {moved:.0f}px here "
-              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px).")
+        recenter_gaze(self.mapper, self.cnn, self._cnn_errors,
+                      self.captured_pupil[0], self.captured_scene[0], self.scene_size)
 
     def _min_fit_points(self) -> int:
         if isinstance(self.mapper, PolynomialGazeMapper):
