@@ -43,6 +43,8 @@ pip install -r requirements.txt                 # installs the local pupil-detec
 
 Optional: scene-cam exposure hotkeys need the `uvc-util` binary (build steps in `requirements.txt`; terminal usage in `docs/uvc_exposure_cheatsheet.md`). Without it the app runs with the camera's default exposure.
 
+**Gaze CNN:** it needs PyTorch and a trained model at `data/gaze_cnn.pt`; neither comes with the steps above. On the Jetson: `pip install torch --index-url https://download.pytorch.org/whl/cpu`. To train a model, see [`docs/training.md`](docs/training.md). Without them the app still runs, with only the 9-point calibration.
+
 **Both:** if the pupil-detectors build fails with `FindCython ... cython;--version failed`, CMake cached a temp build-env path from an earlier failed attempt. Delete `../pupil-detectors/_skbuild` and retry. If it still fails, install the build deps (`pip install setuptools_scm scikit-build cmake ninja cython`) and use `pip install --no-build-isolation ../pupil-detectors`.
 
 `requirements.txt` references `../pupil-detectors` as a local path relative to the repo root; adjust the clone location or edit the path if your layout differs. `pye3d` ships from PyPI (built from source on aarch64).
@@ -81,9 +83,9 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     __main__.py             # Composition root: wires concrete classes into App
     app.py                  # Main loop, frame routing, key dispatch
     config.py               # All tunables (camera, calibration grid, smoother, ArUco)
-    cameras/                # OpenCV camera sources + discovery
+    cameras/                # Camera sources, discovery, exposure, camera-clock timestamps
     pupil/                  # Pupil Labs detector + confidence/jump gates
-    scene/                  # ArUco detection and screen→scene homography
+    scene/                  # ArUco detection, screen→scene homography, marker exposure
     gaze/                   # Gaze CNN, polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
@@ -92,7 +94,8 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     clicks.py               # Mouse-click log for recordings (X11)
     moving_target.py        # Dot to follow during a recording (own process, ~100 Hz)
     dataset.py              # Read calibration sessions and full-rate recordings
-    display/                # Tk calibration overlay, cv2 windows
+    display/                # Tk calibration overlay, cv2 windows, camera picker
+    scene_intrinsics.json   # Scene camera lens calibration
 
 scripts/extras/             # Standalone utilities
     calibrate_scene_intrinsics.py   # ChArUco intrinsics for the scene camera
@@ -101,21 +104,28 @@ scripts/extras/             # Standalone utilities
     generate_charuco_board.py       # Screen board PNG for the above; printable jig boards (PDF)
     charuco_boards.py               # Board specs shared by the generator and calibration scripts
     label_recording.py              # Gaze labels + unusable-frame flags for moving-target recordings
+    train_gaze_cnn.py               # Train the gaze CNN and test it on unseen sittings
+    learning_curve.py               # Would more sittings still improve the CNN?
+    simulate_recenter.py            # What a one-point recenter gains on unseen sittings
     measure_gaze_accuracy.py        # Polynomial accuracy binned by eccentricity
+    probe_uvc_timestamps.py         # Check the quality of the cameras' frame timestamps (Linux)
+    flash_sync_test.py              # Each camera's timestamp offset against real light
 
-docs/                       # Implementation notes, citations, architecture
+docs/                       # Implementation notes, findings, citations
     findings.md                     # What we've measured, decided, or learned (dated)
     polynomial_gaze_mapping.md      # How the pupil→scene fit works end-to-end
     training.md                     # Packing the data and training the gaze CNN
     uvc_exposure_cheatsheet.md      # macOS uvc-util camera controls from the terminal
-    data_collection.md              # Fields the data-collection pipeline captures
+    data_collection.md              # Wish list of fields to capture
     dataset_format.md               # On-disk format for sessions + calibration artifacts
     timestamping.md                 # Camera-clock frame timestamps (Linux) + eye/scene offset
     citations/                      # references.bib + references.tex
 
-data/                       # Calibration sessions + recordings (gitignored)
+tests/                      # `python -m pytest tests` (no cameras needed)
+data/                       # Calibration sessions, recordings, trained CNN (gitignored)
 3d-files/                   # OpenSCAD camera mounts (see its README)
-requirements.txt            # Python deps (OpenCV, numpy, pupil-detectors)
+requirements.txt            # Python deps
+TODO.md                     # Open work
 ```
 
 ## Code style

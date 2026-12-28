@@ -28,7 +28,7 @@ In order; details in the items below. Update this list at every milestone.
 ## CNN gaze model
 
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
-13,672 samples from 14 sittings (4,470 calibration, 9,202 moving-target), one person.
+14,894 samples from 16 sittings, one person.
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:

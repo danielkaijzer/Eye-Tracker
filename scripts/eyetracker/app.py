@@ -1,4 +1,4 @@
-"""App — composition root and main run loop.
+"""App — main run loop.
 
 Construct an `App` with concrete instances of every replaceable axis
 (camera sources, pupil detector, gates, gaze mapper + smoother, target
