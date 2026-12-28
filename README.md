@@ -9,7 +9,7 @@ Angular error of the CNN on unseen sessions:
 | | Median | Mean |
 | --- | --- | --- |
 | With a one-point correction | **1.1°** | 1.3° |
-| No correction at all | **1.6°** | 1.9° |
+| No correction at all | **1.4°** | 1.7° |
 
 One person, at varied head angles and distances. [Details](docs/findings.md)
 
