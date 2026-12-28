@@ -36,6 +36,8 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Stop the eye camera turning on the rounded rod: try a rubber sleeve and a strap first,
       own 3D-printed glasses later (`3d-files/README.md`, Glasses). Run the jig calibration on
       the current glasses before changing them.
+- [ ] Hold out whole days, not sittings, when testing the CNN: 15 of 16 sittings share a day
+      with training data, which flatters the score. Then update the README's results.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
       0-12: 55-58 px median, 34-36 after a simulated recenter (findings).
 - [ ] On another day, record level and steep runs mixed, first without touching the headset,
