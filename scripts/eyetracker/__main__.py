@@ -106,8 +106,7 @@ def _build_app(eye_index: int, scene_index: int) -> App:
     scene_cam = OpenCVCamera(scene_index, _scene_cam_settings())
 
     target_mapper = ArucoHomography()
-    # Shared mapper — each routine sets its desired degree before fitting,
-    # so whichever routine ran most recently is reflected in `mapper.degree`.
+    # Shared: the quick calibration fits it, the recenter adjusts that fit.
     mapper = PolynomialGazeMapper(degree=CALIB_QUICK_DEGREE)
     collector_kwargs = dict(
         samples=CALIB_SAMPLES,
