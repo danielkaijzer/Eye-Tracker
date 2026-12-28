@@ -42,7 +42,9 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
       0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
       the 2026-12-27 session gained ~2,700 usable frames since the last pack.
-- [ ] Record a few steep-angle runs on another day and score them before retraining
+- [ ] On another day, record level and steep runs mixed, first without touching the headset,
+      then re-seated, and score them before retraining: separates head angle from headset
+      shift, which changed together on 2026-12-27 (findings)
 - [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
       more days of data fix it.
 - [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training

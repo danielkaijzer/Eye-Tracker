@@ -16,14 +16,19 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   a recenter 12 of 13 sittings improved, sitting 5 most (74 → 34). The folds also changed.
   - A sitting from an unseen day is still ~130 px off without a recenter, 50-55 with one (the
     new one, held out). Pressing `o` stays necessary.
-  - Steep angles can be learned: on a 2026-12-27 run with only 9 images in training, 208-250 →
-    33-36 px without a recenter. Other runs of that session were in training, so this
-    isn't a test on a new day.
+  - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
+    in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
+    Other runs in that position were in training, so this isn't a test on a new day.
 - 2026-12-27 · Live 160x120 CNN on a new day, 10 moving-target runs at varied head angles:
   104 px median without a recenter, 56 with the last `o` recenter.
   - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):
     186-205 px, ~180 too high; 74-105 in the other 6 (-2 to 6°). Training sessions so far
-    reached 17°. All 4 also came late in the session, so the fit may play a part.
+    reached 17°. The headset had also shifted by then, which explains it better (next).
+  - From the 20:18 run on, the eye sat 20-40 px lower in the eye image than in the first 6
+    runs, at the same gaze point: pupil and surrounding skin moved together. A head tilt
+    alone moves both cameras with the head and wouldn't do that. The error stayed at
+    187-220 px while the angle dropped from 28° to 19°. Shift and angle began together, so
+    this doesn't rule out some effect of the angle.
   - Vertical angle doesn't explain the 2026-12-26 evening offset: those runs were at -1 to 7°.
 - 2026-12-27 · Markers seen at a steep angle are often in view but nearly black (monitor and
   markers at full brightness, 10 ms exposure). A lower detection threshold, contour corner
