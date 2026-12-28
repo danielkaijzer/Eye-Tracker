@@ -92,7 +92,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     cameras/                # OpenCV camera sources + discovery
     pupil/                  # Pupil Labs detector + confidence/jump gates
     scene/                  # ArUco detection and screen→scene homography
-    gaze/                   # Gaze CNN, 1€ smoother, polynomial mapper (being phased out)
+    gaze/                   # Gaze CNN, polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
     gaze_dataset.py         # Training data for the gaze CNN
@@ -131,30 +131,33 @@ requirements.txt            # Python deps (OpenCV, numpy, pupil-detectors)
 ## Pipeline
 
 ```mermaid
-graph TD
-    subgraph Hardware ["Head-mounted rig"]
-        EYE[IR eye camera] --> CAP[OpenCV capture]
-        SCN[Scene camera] --> CAP
-    end
+flowchart LR
+    EYE(["<b>Eye camera</b><br/>infrared, 120 fps"])
+    SCENE(["<b>Scene camera</b><br/>30 fps"])
+    PUPIL["<b>Pupil detector</b><br/>skips blinks"]
+    CNN["<b>Gaze CNN</b><br/>eye image to gaze point"]
+    MARKERS["<b>Screen markers</b><br/>ArUco"]
+    SMOOTH["<b>1€ smoother</b>"]
+    VIEW(["<b>Live gaze</b><br/>on the scene view"])
 
-    subgraph Pipeline ["Python (scripts/eyetracker)"]
-        CAP --> CNN[Gaze CNN]
-        CAP --> PD[Pupil Labs 2D detector + pye3d]
-        PD --> GATE[Confidence + jump gates]
-        GATE -.->|"no gaze while blinking"| CNN
-        CAP --> ARUCO[ArUco screen-corner detection]
-        ARUCO -.->|"one-point correction,<br/>training labels"| CNN
-        CNN --> SMOOTH[1€ smoother]
-        GATE --> POLY[Polynomial mapper<br/>being phased out]
-        POLY --> SMOOTH
-    end
+    EYE --> CNN
+    EYE --> PUPIL --> CNN
+    CNN --> SMOOTH --> VIEW
+    SCENE --> VIEW
+    SCENE --> MARKERS
+    MARKERS -.->|"training labels,<br/>one-point correction"| CNN
 
-    subgraph Output
-        SMOOTH -->|cv2 windows| CV[Display]
-    end
+    classDef camera fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+    classDef step fill:#eaeef2,stroke:#8c959f,color:#1f2328
+    classDef model fill:#8250df,stroke:#8250df,color:#ffffff
+    classDef result fill:#1a7f37,stroke:#1a7f37,color:#ffffff
+    class EYE,SCENE camera
+    class PUPIL,MARKERS,SMOOTH step
+    class CNN model
+    class VIEW result
 ```
 
-The CNN predicts gaze from the whole eye image. The ArUco markers say where an on-screen dot is in the scene image, which gives the one-point correction and the labels for training ([`docs/training.md`](docs/training.md)). The older pupil-to-gaze polynomial still runs next to it for now ([`docs/polynomial_gaze_mapping.md`](docs/polynomial_gaze_mapping.md)).
+The CNN predicts gaze from the whole eye image. The markers say where an on-screen dot is in the scene image: that gives the labels for training ([`docs/training.md`](docs/training.md)) and the one-point correction.
 
 ## Code style
 
