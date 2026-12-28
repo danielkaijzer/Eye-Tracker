@@ -10,6 +10,15 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-27 · Retrained with the varied-angle runs (13,672 samples, 14 sittings, 160x120, 3
+  seeds): better again. Median px on the 13 earlier sittings, each unseen in its turn: 65-70 →
+  59-62, 39-40 → 36-37 after a simulated recenter (90th percentile 96-104 → 77-82). After
+  a recenter 12 of 13 sittings improved, sitting 5 most (74 → 34). The folds also changed.
+  - A sitting from an unseen day is still ~130 px off without a recenter, 50-55 with one (the
+    new one, held out). Pressing `o` stays necessary.
+  - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
+    in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
+    Other runs in that position were in training, so this isn't a test on a new day.
 - 2026-12-28 · **Headline accuracy in degrees** (the README's numbers), 160x120 CNN, angle at
   the scene camera through its lens calibration. "Offset" = one-point recenter.
 
@@ -27,16 +36,6 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
     evening before any of it was in training (10,684 samples, one seed). Level runs 0.8-1.7°
     with the offset, steep or shifted ones 2-4.5°.
   - To do better than this split: hold out whole days (TODO).
-
-- 2026-12-27 · Retrained with the varied-angle runs (13,672 samples, 14 sittings, 160x120, 3
-  seeds): better again. Median px on the 13 earlier sittings, each unseen in its turn: 65-70 →
-  59-62, 39-40 → 36-37 after a simulated recenter (90th percentile 96-104 → 77-82). After
-  a recenter 12 of 13 sittings improved, sitting 5 most (74 → 34). The folds also changed.
-  - A sitting from an unseen day is still ~130 px off without a recenter, 50-55 with one (the
-    new one, held out). Pressing `o` stays necessary.
-  - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
-    in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
-    Other runs in that position were in training, so this isn't a test on a new day.
 - 2026-12-28 · **Decision:** don't rotate training images at random. With ±4° (160x120, 3 seeds
   each, same 14,894 samples and folds, 16 sittings) a 2° turn of the eye image moves the gaze
   15-17 px instead of 61-76, but sittings not trained on get worse; median px, before → after
