@@ -33,6 +33,8 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
+- [ ] In-app hint when fewer than three markers are in view during `f`: one run on
+      2026-12-27 was 2% usable, and nothing said so
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on the
       original 12 sittings: 45-52 px median, 36-39 after a simulated recenter (findings)
 - [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
