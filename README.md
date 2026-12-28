@@ -141,9 +141,9 @@ graph TD
         CAP --> CNN[Gaze CNN]
         CAP --> PD[Pupil Labs 2D detector + pye3d]
         PD --> GATE[Confidence + jump gates]
-        GATE -. no gaze while blinking .-> CNN
+        GATE -.->|"no gaze while blinking"| CNN
         CAP --> ARUCO[ArUco screen-corner detection]
-        ARUCO -. one-point correction,<br/>training labels .-> CNN
+        ARUCO -.->|"one-point correction,<br/>training labels"| CNN
         CNN --> SMOOTH[1€ smoother]
         GATE --> POLY[Polynomial mapper<br/>being phased out]
         POLY --> SMOOTH
