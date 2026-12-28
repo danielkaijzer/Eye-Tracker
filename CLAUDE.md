@@ -39,12 +39,12 @@
 - Project knowledge goes in the repo (findings, topic docs), not in Claude's
   local memory, which doesn't carry across machines.
 
-## Click-prediction work
-- Click-prediction code, results, notes and TODOs go only in `intent/`, never in this
-  repo's files, commits or PRs. This overrides the TODO and Findings rules above.
-- `intent/` is its own private repo, ignored by this one: pull and commit it separately.
-  Read its `TODO.md` and `findings.md` before working on click prediction. Run its code
-  from this repo's root (`python -m intent.<script>`).
+## `intent/`
+- `intent/` is a separate private repo built on this one, cloned here and ignored by git.
+  It has its own `CLAUDE.md`: read that before working in it, or on a request that mentions
+  it or isn't covered here. If the folder is missing, ask me.
+- Keep its contents and purpose out of this repo's files, commits, branch names and PRs.
+  This overrides the TODO and Findings rules above.
 
 ## Environment
 - Python env: conda env `et`. Tests: `python -m pytest tests`.
