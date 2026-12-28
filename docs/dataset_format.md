@@ -120,6 +120,8 @@ Moving-target recordings (key `f`, `phase: "moving_target"`) add:
   sent; the screen shows it up to a refresh plus the display lag later), `x`, `y`
   (screen px), `kind` (`glide` or `hold` = resting; the first recording,
   `session_20261225_195656`, also has `jump` = appeared here, then resting) and `segment` (index into the path).
+- The scene exposure may change until the dot starts, then it's held: the run's own is
+  `cameras_at_stop` in `metadata.json`, not `cameras_at_start`.
 - `target.json`: random seed, screen size, `marker_centers` (screen px, by ArUco id)
   and the planned path.
 

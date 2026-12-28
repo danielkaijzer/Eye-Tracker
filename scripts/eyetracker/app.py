@@ -36,13 +36,14 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE,
     EYE_EXPOSURE_STEP,
     EYE_EXPOSURE_TARGET_MEDIAN,
-    TARGET_SCENE_EXPOSURE,
+    TARGET_SCENE_EXPOSURE_MAX,
 )
 from scripts.eyetracker.recording import StreamRecorder
 from scripts.eyetracker.corner_markers import NONE_FOUND, corners_out_of_view
 from scripts.eyetracker.scene.aruco_dict import detect_markers
 from scripts.eyetracker.moving_target import preview_line
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
+from scripts.eyetracker.scene.marker_exposure import brightest_marker, next_exposure
 from scripts.eyetracker.scene.marker_search import (
     by_id,
     find_markers,
@@ -580,10 +581,10 @@ class App:
         if self.scene_cam is None:
             print("[target] needs the scene camera")
             return
-        # Before the recording starts and back after it stops, so its metadata
-        # has the exposure used.
+        # Adjusted until the dot starts (_send_target_status), and back after the
+        # recording stops, so cameras_at_stop in its metadata has the one used.
         self._target_old_exposure = self.scene_cam.exposure_value()
-        self.scene_cam.set_exposure(TARGET_SCENE_EXPOSURE)
+        self.scene_cam.set_exposure(TARGET_SCENE_EXPOSURE_MAX)
         self._start_recording(phase="moving_target")
         if self.recorder is None:
             self._restore_scene_exposure()
@@ -591,6 +592,17 @@ class App:
         self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
         self._target_waiting, self._target_faint_ok = True, False
         self._target_proc = self._marker_process("moving_target")
+
+    def _adjust_target_exposure(self, gray: np.ndarray, found: dict) -> None:
+        old = self.scene_cam.exposure_value()
+        if old is None:
+            return
+        brightest = brightest_marker(gray, found)
+        if brightest is None and self._target_faint_ok:
+            brightest = 0       # only the faint-marker search finds them
+        new = next_exposure(old, brightest)
+        if new != old:
+            self.scene_cam.set_exposure(new)
 
     def _restore_scene_exposure(self) -> None:
         old, self._target_old_exposure = self._target_old_exposure, None
@@ -617,9 +629,10 @@ class App:
         now = time.monotonic()
         if self._target_waiting and now - self._target_checked_ts >= _TARGET_CHECK_S:
             self._target_checked_ts = now
+            gray = cv2.cvtColor(self.last_scene_frame, cv2.COLOR_BGR2GRAY)
             self._target_faint_ok = markers_ok or bool(find_markers(
-                cv2.cvtColor(self.last_scene_frame, cv2.COLOR_BGR2GRAY),
-                self.target_mapper, self._sensitive_detector))
+                gray, self.target_mapper, self._sensitive_detector))
+            self._adjust_target_exposure(gray, found)
             for name, image in (("scene", self._annotated_scene_preview()),
                                 ("eye", self._eye_preview())):
                 if image is not None:
