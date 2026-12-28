@@ -202,3 +202,7 @@ CORNER_MARKER_IDS = (4, 5, 6, 7)
 CORNER_MARKER_PX = 72               # 12 px per cell
 CORNER_MARKER_ZONE_PX = 84
 CORNER_CHECK_S = 0.4                # how often to look for them during a recording
+# Clicks recenter the CNN meanwhile (gaze/click_recenter.py, docs/findings.md).
+CLICK_GAZE_WINDOW_S = (-0.4, -0.1)  # the gaze that belongs to a click, from the press
+CLICK_RECENTER_LAST = 5             # median over this many clicks
+CLICK_RECENTER_MIN = 3              # until then the earlier recenter stays

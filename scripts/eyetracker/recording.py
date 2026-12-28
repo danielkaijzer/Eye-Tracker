@@ -16,7 +16,7 @@ import queue
 import shutil
 import threading
 import time
-from typing import Callable, Dict, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
@@ -129,6 +129,13 @@ class StreamRecorder:
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.session_dir: Optional[str] = None
         self.phase: Optional[str] = None
+
+    def new_clicks(self) -> List[Tuple[float, int, int]]:
+        """Left presses since the last call: (ts, x, y), screen px."""
+        out = []
+        while self._clicks is not None and self._clicks.recent:
+            out.append(self._clicks.recent.popleft())
+        return out
 
     @property
     def is_recording(self) -> bool:

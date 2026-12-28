@@ -46,9 +46,30 @@ def test_app_scales_to_the_scene_and_skips_blinks():
     app.cnn_smoother = OneEuroSmoother()
     app.last_eye_gray = np.zeros((480, 640), np.uint8)
     app.last_pupil_center = np.array([1.0, 2.0])
+    app._markers_proc = None
     assert app._predict_cnn_scene_xy() == (960, 1079)
     app.last_pupil_center = None
     assert app._predict_cnn_scene_xy() is None
+
+
+def test_app_hands_gaze_frames_and_clicks_to_the_click_recenter():
+    app = App.__new__(App)
+    app.scene_cam = SimpleNamespace(width=1920, height=1080)
+    app.cnn, app.cnn_smoother = mock.Mock(), OneEuroSmoother()
+    app.cnn.predict.return_value = (0.5, 0.4)
+    app.click_recenter, app._markers_proc = mock.Mock(), mock.Mock()
+    app.recorder = mock.Mock()
+    app.recorder.new_clicks.return_value = [(7.0, 10, 20)]
+    app._markers_layout = {"marker_px": 72}
+    app.last_eye_gray, app.last_eye_ts = np.zeros((480, 640), np.uint8), 6.9
+    app.last_scene_frame, app.last_scene_ts = "frame", 6.8
+    app.last_pupil_center = np.array([1.0, 2.0])
+    app._predict_cnn_scene_xy()
+    app._recenter_from_clicks()
+    app.click_recenter.add_gaze.assert_called_once_with(6.9, (0.5, 0.4))
+    app.click_recenter.add_frame.assert_called_once_with(6.8, "frame")
+    app.click_recenter.add_clicks.assert_called_once_with(
+        [(7.0, 10, 20)], app._markers_layout)
 
 
 def test_recenter_corrects_the_cnn_without_a_calibration(cnn, tmp_path):

@@ -20,6 +20,7 @@ import select
 import sys
 import threading
 import time
+from collections import deque
 from typing import Optional
 
 CLICKS_CSV_HEADER = ["ts", "recv_ts", "button", "action", "x", "y"]
@@ -70,6 +71,7 @@ class ClickLogger:
 
     def __init__(self, session_dir: str):
         self.presses = 0
+        self.recent: deque = deque(maxlen=20)   # left presses for the App: ts, x, y
         self._open_display()
         self._stop_r, self._stop_w = os.pipe()
         self._file = open(os.path.join(session_dir, "clicks.csv"), "w", newline="")
@@ -181,6 +183,8 @@ class ClickLogger:
             return
         x, y = self._pointer()
         self.presses += press
+        if press and button == 1:
+            self.recent.append((ts, x, y))
         try:
             self._csv.writerow([f"{ts:.3f}", f"{now:.6f}", button,
                                 "press" if press else "release", x, y])

@@ -30,6 +30,7 @@ def _app(recording=True):
     app.overlay = mock.Mock(marker_white_level=200)
     app.overlay.open.return_value = (1920, 1080)
     app.target_mapper = mock.Mock()
+    app.click_recenter = mock.Mock()
     app.recorder = SimpleNamespace(session_dir="/x") if recording else None
     app._markers_proc = None
     return app
@@ -46,6 +47,7 @@ def test_hidden_when_a_calibration_starts():
         app._start_calibration(mock.Mock())
     proc.stdin.close.assert_called_once()
     assert app._markers_proc is None
+    app.click_recenter.clear.assert_called_once()   # an 'o' beats earlier clicks
 
 
 def test_not_shown_without_a_recording():
