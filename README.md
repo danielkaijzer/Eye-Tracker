@@ -92,7 +92,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     cameras/                # OpenCV camera sources + discovery
     pupil/                  # Pupil Labs detector + confidence/jump gates
     scene/                  # ArUco detection and screen→scene homography
-    gaze/                   # Polynomial mapper, trained CNN, 1€ smoother
+    gaze/                   # Gaze CNN, 1€ smoother, polynomial mapper (being phased out)
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
     gaze_dataset.py         # Training data for the gaze CNN
@@ -138,15 +138,15 @@ graph TD
     end
 
     subgraph Pipeline ["Python (scripts/eyetracker)"]
+        CAP --> CNN[Gaze CNN]
         CAP --> PD[Pupil Labs 2D detector + pye3d]
         PD --> GATE[Confidence + jump gates]
-        GATE --> POLY[Polynomial gaze mapper]
+        GATE -. no gaze while blinking .-> CNN
         CAP --> ARUCO[ArUco screen-corner detection]
-        ARUCO -. calibration only .-> CAL[Calibration routine<br/>screen→scene homography]
-        CAL --> POLY
-        POLY --> SMOOTH[1€ smoother]
-        CAP --> CNN[Gaze CNN, if trained]
-        CNN --> SMOOTH
+        ARUCO -. one-point correction,<br/>training labels .-> CNN
+        CNN --> SMOOTH[1€ smoother]
+        GATE --> POLY[Polynomial mapper<br/>being phased out]
+        POLY --> SMOOTH
     end
 
     subgraph Output
@@ -154,7 +154,7 @@ graph TD
     end
 ```
 
-See [`docs/polynomial_gaze_mapping.md`](docs/polynomial_gaze_mapping.md) for the math behind the pupil→scene fit and why the homography only shows up during calibration.
+The CNN predicts gaze from the whole eye image. The ArUco markers say where an on-screen dot is in the scene image, which gives the one-point correction and the labels for training ([`docs/training.md`](docs/training.md)). The older pupil-to-gaze polynomial still runs next to it for now ([`docs/polynomial_gaze_mapping.md`](docs/polynomial_gaze_mapping.md)).
 
 ## Code style
 
