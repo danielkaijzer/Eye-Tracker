@@ -33,14 +33,14 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Tighten the eye camera's mount (slightly loose, findings), before the rig calibration:
-      its extrinsics only hold while the camera stays put.
-- [ ] Add a small random rotation (~±3°) to the CNN's training images: a 2° turn of the eye
-      camera costs ~70 px without a recenter (findings). Compare with and without on held-out
-      sittings, 3 seeds.
+- [ ] Stop the eye camera turning on the rounded rod: try a rubber sleeve and a strap first,
+      own 3D-printed glasses later (`3d-files/README.md`, Glasses). Run the jig calibration on
+      the current glasses before changing them.
+- [ ] Test random rotation in CNN training (`--rotate 4`) against none: same pack, 3 seeds
+      each. Needed because a 2° turn of the eye camera costs ~70 px without a recenter
+      (findings). If it helps, make it the default.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
-      0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
-      the 2026-12-27 session gained ~2,700 usable frames since the last pack.
+      0-12: 59-62 px median, 36-37 after a simulated recenter (findings).
 - [ ] On another day, record level and steep runs mixed, first without touching the headset,
       then re-seated, and score them before retraining: separates head angle from headset
       shift, which changed together on 2026-12-27 (findings)

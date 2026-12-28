@@ -56,6 +56,19 @@ def test_shift_can_differ_across_and_down():
     assert (peaks // 64 == 24).all() and len((peaks % 64).unique()) > 5
 
 
+def test_rotated_matches_opencv():
+    import cv2
+    y, x = np.mgrid[:60, :80]
+    img = np.exp(-((x - 60) ** 2 + (y - 20) ** 2) / 50).astype(np.float32)
+    turned = T.rotated(torch.from_numpy(img)[None, None], torch.tensor([10.0]))[0, 0]
+    M = cv2.getRotationMatrix2D((39.5, 29.5), 10, 1)
+    want = [cv2.warpAffine(img, m, (80, 60)) for m in
+            (M, cv2.getRotationMatrix2D((39.5, 29.5), -10, 1))]
+    assert min(np.abs(turned.numpy() - w).max() for w in want) < 0.03
+    flat = torch.full((3, 1, 60, 80), 0.5)
+    assert torch.allclose(T.rotated(flat, torch.tensor([-5.0, 0.0, 5.0])), flat)
+
+
 def test_learns_where_the_eye_looks(monkeypatch):
     monkeypatch.setattr(T, "MAX_SHIFT", 0.0)    # here the place is the answer
     monkeypatch.setattr(T, "BATCH", 25)
