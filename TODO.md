@@ -50,21 +50,10 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       shifts (findings). Still ~88 down per 100 px after the last retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
-## Mouse clicks
-
-Timing and sync options: `docs/click_timing.md`.
-
-- [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
-- [ ] Validate the click path before collecting data. The flash sync test only covers the
-      cameras; click times were only checked with simulated clicks, not a physical mouse
-- [ ] Record with `w` while moving the mouse fast: check `cursor.csv` and that no eye
-      frames go missing
-- [ ] Later: hybrid mode (Jetson records, Mac front end over USB-C Ethernet):
-      clock sync via chrony/LSL or a GPIO pulse, `NSEvent.timestamp` for
-      clicks, measured clock offset in `metadata.json`
-
 ## Capture architecture
 
+- [ ] Record with `w` while moving the mouse fast: check `cursor.csv` and that no eye
+      frames go missing
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
 - [ ] Save the cameras' original JPEGs for calibration samples instead of PNGs:
@@ -90,7 +79,7 @@ Timing and sync options: `docs/click_timing.md`.
       exposure) and pins down the scene readout time (21-27 ms)
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
-      timestamps. Matters for click-label timing / latency studies
+      timestamps. Matters for latency studies
 - [ ] The Activities overview hides the corner markers, so the message says it "can't find
       the screen" while the screen is in full view. Skip the message then.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
