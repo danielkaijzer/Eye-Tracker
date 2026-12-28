@@ -8,8 +8,8 @@ Angular error of the CNN after a one-point correction:
 
 | Tested on | Median | Mean |
 | --- | --- | --- |
-| New sessions, same days as training | **1.1°** | 1.3° |
-| A new day, steep head angles included | **1.8°** | 2.4° |
+| Unseen sessions | **1.1°** | 1.3° |
+| Unseen day, steep head angles included | **1.8°** | 2.4° |
 
 One person, at varied head angles and distances. [Details](docs/findings.md)
 
