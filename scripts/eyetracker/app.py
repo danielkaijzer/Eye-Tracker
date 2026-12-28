@@ -36,6 +36,7 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE,
     EYE_EXPOSURE_STEP,
     EYE_EXPOSURE_TARGET_MEDIAN,
+    TARGET_SCENE_EXPOSURE,
 )
 from scripts.eyetracker.recording import StreamRecorder
 from scripts.eyetracker.corner_markers import NONE_FOUND, corners_out_of_view
@@ -139,6 +140,7 @@ class App:
         self._target_pupil_ok = 0
         self._target_waiting = False        # until the dot starts
         self._target_checked_ts = 0.0
+        self._target_old_exposure: Optional[int] = None     # to put back after
         self._target_faint_ok = False       # last faint-marker search
         self._sensitive_detector = sensitive_detector()
 
@@ -578,12 +580,22 @@ class App:
         if self.scene_cam is None:
             print("[target] needs the scene camera")
             return
+        # Before the recording starts and back after it stops, so its metadata
+        # has the exposure used.
+        self._target_old_exposure = self.scene_cam.exposure_value()
+        self.scene_cam.set_exposure(TARGET_SCENE_EXPOSURE)
         self._start_recording(phase="moving_target")
         if self.recorder is None:
+            self._restore_scene_exposure()
             return
         self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
         self._target_waiting, self._target_faint_ok = True, False
         self._target_proc = self._marker_process("moving_target")
+
+    def _restore_scene_exposure(self) -> None:
+        old, self._target_old_exposure = self._target_old_exposure, None
+        if old is not None:
+            self.scene_cam.set_exposure(old)
 
     def _send_target_status(self) -> None:
         """Tell the dot's process whether this frame can be labeled and, until
@@ -645,7 +657,9 @@ class App:
         if self.recorder is None:
             return
         recorder, self.recorder = self.recorder, None
-        for name, s in recorder.stop().items():
+        streams = recorder.stop()
+        self._restore_scene_exposure()
+        for name, s in streams.items():
             print(f"[record] {name}: {s['frames']} frames in {s['duration_s']:.1f} s, "
                   f"{s['bytes'] / 1e6:.0f} MB, {s['missing_frames']} missing, "
                   f"{s['overflowed_frames']} lost to a slow disk"
