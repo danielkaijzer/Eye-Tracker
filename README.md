@@ -67,7 +67,7 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 | `c` | Optional 9-point calibration. During calibration: capture the current point |
 | `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to correct the CNN and the current calibration, if there is one. Redo it every session. Not saved |
 | `w` | Start / stop a full-rate recording: every frame from both cameras and every mouse click, with timestamps, to `data/recordings/`. Shows small click-through markers in the screen corners (Linux) |
-| `f` | Follow a moving dot for ~30 s while recording (press space to start, once the pupil and any 3 markers are seen; `p` shows the cameras while it waits, `Esc` stops) |
+| `f` | Follow a moving dot for ~30 s while recording (press space to start, once the pupil and any 3 markers are seen; look at the dot from the start, since its first second at the center recenters like `o`; `p` shows the cameras while it waits, `Esc` stops) |
 | `r` | Reset the pye3d 3D pupil model (give it ~30 s to reconverge) |
 | `s` / `Esc` | During calibration: skip the current point / abort its capture and retry |
 | `p`, `-` / `=` | During calibration: camera preview, marker brightness |
@@ -86,7 +86,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     cameras/                # Camera sources, discovery, exposure, camera-clock timestamps
     pupil/                  # Pupil Labs detector + confidence/jump gates
     scene/                  # ArUco detection, screen→scene homography, marker exposure
-    gaze/                   # Gaze CNN, polynomial mapper, 1€ smoother
+    gaze/                   # Gaze CNN, polynomial mapper, one-point recenter, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
     gaze_dataset.py         # Training data for the gaze CNN

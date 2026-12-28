@@ -10,6 +10,14 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-28 · **`f` recenters by itself**, on the dot's first second, while it rests at the
+  center. Replayed on the 23 new-day runs of 12-27 and 12-28 through the App's code, scored
+  after that second with a model that predates them: mean of run medians 120 → 59 px, where
+  removing each run's own median error gives 47. *Unverified live.*
+  - Against the last real `o`, on the 21 runs that had one: 12-28 32 vs 59 px, 12-27 67 vs 69.
+  - Using the countdown too (the dot is already at the center) was slightly worse: 60-62 px,
+    and 63-65 with the countdown alone.
+  → `app.py` (`_recenter_on_target`)
 - 2026-12-28 · **A 3-5 point recenter wouldn't help much on a new day; a fresh one matters more.**
   Simulated on recorded sessions the model hadn't trained on. Mean of session medians, px;
   "carried" = applied to later sessions within 5 min. Stretch = offset plus a damped stretch

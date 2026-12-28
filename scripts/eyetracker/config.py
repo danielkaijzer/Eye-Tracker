@@ -175,6 +175,7 @@ TARGET_SCENE_EXPOSURE_MAX = 200
 TARGET_MARKER_WHITE = (205, 235)    # wanted level of the brightest marker, of 255
 TARGET_GLIDE_PX_S = (200, 450)      # average speed (peak ~1.6x); error grows above
 TARGET_HOLD_S = (0.2, 0.5)
+TARGET_FIRST_HOLD_S = 1.0           # at the center; the App recenters on it
 TARGET_EDGE_MARGIN_PX = 60
 
 

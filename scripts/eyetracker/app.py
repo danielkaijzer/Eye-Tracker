@@ -21,6 +21,7 @@ from scripts.eyetracker.cameras.base import CameraSource
 from scripts.eyetracker.cameras.utils import crop_to_aspect_ratio
 from scripts.eyetracker.display.base import CalibrationOverlay, Display
 from scripts.eyetracker.gaze.base import GazeMapper
+from scripts.eyetracker.gaze.recenter import recenter_gaze
 from scripts.eyetracker.gaze.smoothing import OneEuroSmoother
 from scripts.eyetracker.pupil.base import PupilDetector
 from scripts.eyetracker.pupil.gating import ConfidenceGate, JumpGate
@@ -33,6 +34,7 @@ from scripts.eyetracker.config import (
     EYE_EXPOSURE,
     EYE_EXPOSURE_STEP,
     EYE_EXPOSURE_TARGET_MEDIAN,
+    TARGET_FIRST_HOLD_S,
     TARGET_SCENE_EXPOSURE_MAX,
 )
 from scripts.eyetracker.recording import StreamRecorder
@@ -51,6 +53,7 @@ from scripts.eyetracker.scene.marker_search import (
 
 _GATE_LOG_THROTTLE_S = 1.0
 _TARGET_CHECK_S = 0.25      # faint-marker search + previews, before the dot starts
+_RECENTER_MIN_SAMPLES = 5   # in the dot's first second, or the old recenter stays
 _CORNER_NAMES = ("top left", "top right", "bottom right", "bottom left")
 
 # A live USB eye cam occasionally drops a frame (read() returns None) without
@@ -132,6 +135,11 @@ class App:
         self._target_checked_ts = 0.0
         self._target_old_exposure: Optional[int] = None     # to put back after
         self._target_faint_ok = False       # last faint-marker search
+        # Recenter on the dot while it rests at the center, before it moves:
+        # (CNN error or None, pupil, dot in the scene image) per frame.
+        self._target_center = (0.0, 0.0)
+        self._target_recenter_until: Optional[float] = None
+        self._target_recenter: list = []
         self._sensitive_detector = sensitive_detector()
 
     # ---- entry point --------------------------------------------------------
@@ -565,6 +573,7 @@ class App:
             return
         self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
         self._target_waiting, self._target_faint_ok = True, False
+        self._target_recenter_until, self._target_recenter = None, []
         self._target_proc = self._marker_process("moving_target")
 
     def _adjust_target_exposure(self, gray: np.ndarray, found: dict) -> None:
@@ -596,11 +605,19 @@ class App:
             self.target_mapper.set_screen_size(screen["width"], screen["height"])
             if os.path.exists(os.path.join(folder, "target.csv")):
                 self._target_waiting = False
+                self._target_center = (screen["width"] / 2, screen["height"] / 2)
+                self._target_recenter_until = time.monotonic() + TARGET_FIRST_HOLD_S
                 # Count only the run itself, not the wait.
                 self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
         found = by_id(*self.target_mapper.cached_detections(), self.target_mapper)
         markers_ok = len(found) == 4 or bool(marker_centers(found, self.target_mapper))
         now = time.monotonic()
+        if self._target_recenter_until is not None:
+            if now < self._target_recenter_until:
+                self._add_recenter_sample(found)
+            else:
+                self._target_recenter_until = None
+                self._recenter_on_target()
         if self._target_waiting and now - self._target_checked_ts >= _TARGET_CHECK_S:
             self._target_checked_ts = now
             gray = cv2.cvtColor(self.last_scene_frame, cv2.COLOR_BGR2GRAY)
@@ -628,6 +645,43 @@ class App:
             self._target_proc.stdin.write("".join(lines) + status + "\n")
         except OSError:
             pass    # it just exited; the loop notices on its next pass
+
+    def _add_recenter_sample(self, found: dict) -> None:
+        if self.last_pupil_center is None:
+            return
+        centers = marker_centers(found, self.target_mapper)
+        if not centers:         # too faint for the normal search
+            gray = cv2.cvtColor(self.last_scene_frame, cv2.COLOR_BGR2GRAY)
+            centers = find_markers(gray, self.target_mapper, self._sensitive_detector)
+        if not centers:
+            return
+        ids = self.target_mapper.marker_ids
+        H, _ = self.target_mapper._homography_from(
+            np.array([centers[i] for i in ids], dtype=float).reshape(4, 1, 2),
+            np.array(ids))
+        dot = None if H is None else self.target_mapper.project_via_homography(
+            self._target_center, H)
+        if dot is None:
+            return
+        error = None
+        if self.cnn is not None:
+            size = (self.scene_cam.width, self.scene_cam.height)
+            error = np.array(self.cnn.predict(self.last_eye_gray)) - np.array(dot) / size
+        self._target_recenter.append((error, self.last_pupil_center, dot))
+
+    def _recenter_on_target(self) -> None:
+        """The same correction as 'o', from the dot's first second."""
+        samples, self._target_recenter = self._target_recenter, []
+        if len(samples) < _RECENTER_MIN_SAMPLES:
+            print("[target] pupil or markers missing at the start: not recentered")
+            return
+        errors, pupils, dots = zip(*samples)
+        recenter_gaze(self.mapper, self.cnn, [e for e in errors if e is not None],
+                      np.median(pupils, axis=0), np.median(dots, axis=0),
+                      (self.scene_cam.width, self.scene_cam.height))
+        self.smoother.reset()
+        if self.cnn_smoother is not None:
+            self.cnn_smoother.reset()
 
     def _end_target_process(self) -> None:
         proc, self._target_proc = self._target_proc, None

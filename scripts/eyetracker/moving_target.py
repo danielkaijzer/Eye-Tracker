@@ -36,6 +36,7 @@ from scripts.eyetracker.config import (
     TARGET_DRAW_HZ,
     TARGET_DURATION_S,
     TARGET_EDGE_MARGIN_PX,
+    TARGET_FIRST_HOLD_S,
     TARGET_GLIDE_PX_S,
     TARGET_HOLD_S,
 )
@@ -92,7 +93,7 @@ def make_path(seed: int, w: int, h: int, duration: float) -> List[Segment]:
                 return p
 
     pos = (w / 2, h / 2)
-    path = [Segment("hold", 0.0, 1.0, pos, pos)]
+    path = [Segment("hold", 0.0, TARGET_FIRST_HOLD_S, pos, pos)]
     while (t := path[-1].t0 + path[-1].duration) < duration:
         p = next_point(pos)
         d = math.dist(pos, p) / rng.uniform(*TARGET_GLIDE_PX_S)
