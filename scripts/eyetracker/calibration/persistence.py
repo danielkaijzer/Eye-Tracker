@@ -1,9 +1,7 @@
-"""Calibration persistence: JSON model + per-session metadata + labels.csv.
+"""Calibration persistence: per-session metadata + labels.csv.
 
-Three on-disk artifacts, each in the format that fits its job:
+Two on-disk artifacts, each in the format that fits its job:
 
-- `calibration.json` — the live polynomial model restored at runtime. Just the
-  coefficients + the few fields the runtime needs. Human-readable, no pickle.
 - `session_<ts>/metadata.json` — the per-session dataset record: camera
   intrinsics/extrinsics, hardware/subject provenance, sizes, aruco config, and a
   fit summary. Self-contained so a session is interpretable in isolation.
@@ -11,22 +9,21 @@ Three on-disk artifacts, each in the format that fits its job:
   ground-truth pairs); appended during capture so a crash mid-session keeps
   whatever was already written.
 
-The raw sample arrays are NOT duplicated into calibration.json — they live in
-the session's labels.csv (and `metadata.json` records `source_session`).
+The fit's coefficients aren't saved: refit from labels.csv
+(extras/measure_gaze_accuracy.py).
 """
 import csv
 import datetime
 import json
 import os
 import time
-from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Optional, Tuple
 
 import cv2
 import numpy as np
 
 from scripts.eyetracker.calibration.paths import (
-    calibration_path,
     dataset_root,
     scene_intrinsics_path,
 )
@@ -43,7 +40,7 @@ from scripts.eyetracker.config import (
     SCREEN_MODEL,
     SCREEN_PHYSICAL_MM,
 )
-from scripts.eyetracker.gaze.base import FitReport, GazeMapper
+from scripts.eyetracker.gaze.base import FitReport
 
 
 LABELS_CSV_HEADER = [
@@ -63,18 +60,9 @@ class CalibrationSnapshot:
     aruco_screen_centers: np.ndarray  # (4, 2) or (0, 2) if no ArUco context
     scene_size: Optional[Tuple[int, int]]
     screen_size: Optional[Tuple[int, int]]
-    # labels.csv fixation ids replaced by a pass-2 recapture (not in the fit).
-    superseded_fixation_ids: List[int] = field(default_factory=list)
     # Per-camera capture settings, {"eye"|"scene": {...}}: exposure and what
     # eye_frame_ts / scene_frame_ts are. Merged into eye_cam / scene_cam.
     camera_info: Optional[dict] = None
-
-
-@dataclass
-class LoadedCalibration:
-    age_hrs: float
-    scene_size: Optional[Tuple[int, int]]
-    screen_size: Optional[Tuple[int, int]]
 
 
 def _to_list(arr) -> Optional[list]:
@@ -82,60 +70,6 @@ def _to_list(arr) -> Optional[list]:
     if arr is None:
         return None
     return np.asarray(arr).tolist()
-
-
-def save_calibration(snapshot: CalibrationSnapshot, mapper: GazeMapper,
-                     source_session: Optional[str] = None) -> None:
-    """Write the live model to `calibration.json`. `source_session` names the
-    session dir whose labels.csv holds the samples this fit came from."""
-    state = mapper.state_dict()
-    data = {
-        "coord_space": "scene",
-        "timestamp": time.time(),
-        "source_session": source_session,
-        "scene_size": list(snapshot.scene_size) if snapshot.scene_size else None,
-        "screen_size": list(snapshot.screen_size) if snapshot.screen_size else None,
-        "model": {
-            "type": "polynomial",
-            "degree": int(state["poly_degree"]),
-            "coeffs_x": _to_list(state["poly_coeffs_x"]),
-            "coeffs_y": _to_list(state["poly_coeffs_y"]),
-        },
-    }
-    path = calibration_path()
-    with open(path, "w") as f:
-        json.dump(data, f, indent=2)
-    print(f"  Calibration model saved to {path}")
-
-
-def load_calibration(mapper: GazeMapper) -> Optional[LoadedCalibration]:
-    """Restore mapper coefficients from `calibration.json` and return session
-    metadata. Returns None if nothing is saved or if the file's coord_space
-    does not match this build (we never want to mix screen/scene fits)."""
-    path = calibration_path()
-    if not os.path.exists(path):
-        print("No saved calibration found.")
-        return None
-    with open(path) as f:
-        data = json.load(f)
-    if data.get("coord_space") != "scene":
-        print("  ERROR: saved calibration is not in scene-cam coord space. "
-              "Recalibrate with 'c'.")
-        return None
-    model = data["model"]
-    mapper.load_state_dict({
-        "poly_coeffs_x": np.asarray(model["coeffs_x"]),
-        "poly_coeffs_y": np.asarray(model["coeffs_y"]),
-        "poly_degree": model.get("degree"),
-    })
-    scene_size = tuple(data["scene_size"]) if data.get("scene_size") else None
-    screen_size = tuple(data["screen_size"]) if data.get("screen_size") else None
-    age_hrs = (time.time() - float(data["timestamp"])) / 3600
-    print(f"Calibration loaded (age: {age_hrs:.1f}h, scene={scene_size}).")
-    if age_hrs > 24:
-        print("  WARNING: Calibration is >24h old. Consider recalibrating.")
-    return LoadedCalibration(age_hrs=age_hrs, scene_size=scene_size,
-                             screen_size=screen_size)
 
 
 def scene_intrinsics_snapshot() -> Optional[dict]:
@@ -164,11 +98,9 @@ def write_session_metadata(session_dir: str,
     (eye intrinsics, extrinsics, subject id, kappa, versions) are written as
     null placeholders — the extrinsics jig and richer capture fill them later.
 
-    `phase` distinguishes a normal "calibration" session from a held-out
-    "validation" capture (collected identically but never fitted). A validation
-    session has no fit, so `report` is None and the `fit` field is null; its
-    labels.csv is still the same ground-truth format, so `dataset.py` reads it
-    like any other session — measure_gaze_accuracy uses it as held-out data."""
+    `phase` is "calibration", or "recenter" for a one-point recenter: that has
+    no fit, so `report` is None and the `fit` field is null; its labels.csv is
+    the same format."""
     sw, sh = snapshot.scene_size if snapshot.scene_size else (None, None)
     pw, ph = snapshot.screen_size if snapshot.screen_size else (None, None)
     eye_w, eye_h = EYE_CAM_RESOLUTION
@@ -206,7 +138,6 @@ def write_session_metadata(session_dir: str,
             "cross_px": CALIB_TARGET_CROSS_PX,
             "center_diameter_px": 2 * CALIB_TARGET_CENTER_RADIUS_PX,
         },
-        "superseded_fixation_ids": list(snapshot.superseded_fixation_ids),
         "rig_calibration_id": None,
         "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
         "extrinsics": None,

@@ -12,13 +12,8 @@ Does NOT own the Tk overlay — the overlay reads routine state and the App
 loop drives it. The routine signals completion by setting `is_active` to
 False; the App is responsible for calling overlay.close() in response.
 
-Two construction-time modes layer on top of the basic grid:
-- `num_poses > 1` (multi-pose): run the same grid at several head poses in
-  one session, pausing in a "pose break" between them, and aggregate every
-  captured point into a single fit. See docs/multipose_calibration.md.
-- `fit_on_finish=False` (validation): capture identically but fit nothing,
-  saving a normal session tagged `phase: validation` and leaving the live
-  calibration untouched. See docs/calibration_coverage.md.
+With `recenter=True` the captured point adjusts the current gaze instead of
+fitting a new calibration.
 """
 import math
 import os
@@ -37,15 +32,10 @@ from scripts.eyetracker.calibration.persistence import (
     CalibrationSnapshot,
     append_label_rows,
     begin_session,
-    save_calibration,
     write_session_metadata,
 )
 from scripts.eyetracker.calibration.targets import TargetPattern
-from scripts.eyetracker.config import (
-    ARUCO_IDS,
-    CALIB_POSE_GUIDANCE,
-    CALIB_SAMPLE_TIMEOUT_S,
-)
+from scripts.eyetracker.config import ARUCO_IDS, CALIB_SAMPLE_TIMEOUT_S
 from scripts.eyetracker.gaze.base import FitReport, GazeMapper
 from scripts.eyetracker.gaze.polynomial import PolynomialGazeMapper
 from scripts.eyetracker.pupil.gating import JumpGate
@@ -68,9 +58,6 @@ class CalibrationRoutine:
                  mapper: GazeMapper,
                  jump_gate: Optional[JumpGate] = None,
                  mapper_degree: int = 2,
-                 recapture_worst_n: int = 0,
-                 num_poses: int = 1,
-                 fit_on_finish: bool = True,
                  recenter: bool = False,
                  cnn=None,
                  label: str = "calibration"):
@@ -83,26 +70,13 @@ class CalibrationRoutine:
         # mapper is shared between routines, so we set its degree just
         # before fitting rather than at construction time.
         self.mapper_degree = mapper_degree
-        # 0 = single pass. >0 = after pass-1 fit, drop the N highest-LOO-
-        # residual fixations and re-prompt those targets before refitting.
-        self.recapture_worst_n = recapture_worst_n
-        # >1 runs the same grid at several head poses in one session and
-        # aggregates all captured points into a single fit, extending pupil/
-        # scene coverage toward the full oculomotor range. Each pose is still
-        # captured static (the per-fixation gate rejects head motion); the user
-        # repositions only between poses.
-        self.num_poses = num_poses
-        # False = collect-only "validation" run: skip fitting / saving the live
-        # calibration; the session is tagged phase="validation" for held-out
-        # accuracy measurement.
-        self.fit_on_finish = fit_on_finish
         # True = don't refit: shift the existing fit so the captured point is
         # right (GazeMapper.recenter). Saved with phase="recenter".
         self.recenter = recenter
         # The live gaze.cnn.CnnGaze, if any; a recenter corrects it too.
         self.cnn = cnn
         self._cnn_errors: List[np.ndarray] = []     # this point, per sample
-        # Used in console output to distinguish quick vs detailed sessions.
+        # Used in console output.
         self.label = label
 
         # State machine fields. is_active is the public "are we calibrating
@@ -114,28 +88,13 @@ class CalibrationRoutine:
         self.skipped_indices: List[int] = []
         self.captured_pupil: List[np.ndarray] = []
         self.captured_scene: List[np.ndarray] = []
-        # Per captured fixation, index-matched to captured_pupil/scene: its
-        # on-screen target and its session-unique fixation id. Kept in lockstep
-        # (filtered together in pass 2) so the snapshot stays aligned across
-        # skips, poses and recapture.
+        # On-screen target per captured fixation, index-matched to
+        # captured_pupil/scene.
         self.captured_screen: List[Tuple[int, int]] = []
-        self.captured_fixation_ids: List[int] = []
         # Session-unique fixation id: labels.csv `fixation_id` + image names.
-        # current_idx restarts at 0 per pose and in pass 2, so it can't be
-        # used — it made recaptures / later poses overwrite earlier images.
+        # One per capture attempt, so a retried point doesn't reuse an id.
         self._fixation_id: int = -1
         self._next_fixation_id: int = 0
-        # Pass-1 fixation ids replaced by pass-2 recaptures. Their rows stay
-        # in labels.csv; metadata.json lists them so offline refits can drop
-        # them like the live fit does.
-        self._superseded_fixation_ids: List[int] = []
-        # True iff we're currently re-prompting pass-2 (recapture) targets.
-        self._in_pass_two: bool = False
-        # Multi-pose state. current_pose is 1-based; _awaiting_pose is the
-        # "grid done, waiting for the user to reposition + press 'c'" break
-        # between poses.
-        self.current_pose: int = 1
-        self._awaiting_pose: bool = False
         self.screen_width: Optional[int] = None
         self.screen_height: Optional[int] = None
         # Set externally (by App / wiring) once the scene camera reports its
@@ -148,8 +107,8 @@ class CalibrationRoutine:
         self.labels_path: Optional[str] = None
 
         # Transient status line rendered by the overlay (collector-reject
-        # reason, stall timeout, manual abort). Cleared when a new capture or
-        # pose starts. Console prints alone are invisible behind the
+        # reason, stall timeout, manual abort). Cleared when a new capture
+        # starts. Console prints alone are invisible behind the
         # fullscreen overlay — this is the on-screen copy.
         self.notice: str = ""
         # Timestamp of the last sample landed while collecting; drives the
@@ -174,21 +133,6 @@ class CalibrationRoutine:
     def collecting_sample_count(self) -> int:
         return self.collector.sample_count()
 
-    @property
-    def awaiting_pose(self) -> bool:
-        """True while paused between poses, waiting for the user to reposition
-        their head and press 'c'. Read by the overlay to show guidance."""
-        return self._awaiting_pose
-
-    def next_pose_guidance(self, pose: Optional[int] = None) -> str:
-        """Human-readable instruction for the given 1-based pose (defaults to
-        the pose we're about to start). Falls back gracefully if there are more
-        poses than guidance strings."""
-        idx = (pose if pose is not None else self.current_pose + 1) - 1
-        if 0 <= idx < len(CALIB_POSE_GUIDANCE):
-            return CALIB_POSE_GUIDANCE[idx]
-        return "reposition your head to a new orientation"
-
     # ---- Lifecycle -----------------------------------------------------------
 
     def start(self, screen_width: int, screen_height: int) -> None:
@@ -202,12 +146,7 @@ class CalibrationRoutine:
         self.captured_pupil = []
         self.captured_scene = []
         self.captured_screen = []
-        self.captured_fixation_ids = []
         self._next_fixation_id = 0
-        self._superseded_fixation_ids = []
-        self._in_pass_two = False
-        self.current_pose = 1
-        self._awaiting_pose = False
         self.notice = ""
         self.screen_width = screen_width
         self.screen_height = screen_height
@@ -224,22 +163,12 @@ class CalibrationRoutine:
         print(f"{self.label.capitalize()} started ({self.total_points} "
               f"point{'s' if self.total_points != 1 else ''}, {model}) on "
               f"{screen_width}x{screen_height} screen.")
-        if self.recapture_worst_n > 0:
-            print(f"  Two-pass mode: worst {self.recapture_worst_n} fixations "
-                  "will be re-prompted after pass 1.")
-        if self.num_poses > 1:
-            print(f"  Multi-pose mode: {self.num_poses} head poses, "
-                  f"{self.total_points} points each (do not remove the headset).")
-            print(f"  Pose 1/{self.num_poses}: {self.next_pose_guidance(1)}")
-        if not self.fit_on_finish:
-            print("  Validation mode: collect-only, the live calibration "
-                  "is left untouched.")
         print(f"  Dataset: {self.session_dir}")
         print("  Look at the RED dot and press 'c'.")
 
     def begin_capture(self) -> None:
         """User pressed 'c' on an idle target. Start the per-fixation buffer."""
-        if not self.is_active or self.is_collecting or self._awaiting_pose:
+        if not self.is_active or self.is_collecting:
             return
         self.is_collecting = True
         self.notice = ""
@@ -248,25 +177,6 @@ class CalibrationRoutine:
         self._fixation_id = self._next_fixation_id
         self._next_fixation_id += 1
         self.collector.begin()
-
-    def begin_next_pose(self) -> None:
-        """User pressed 'c' during a pose break. Re-arm the same grid for the
-        next pose, keeping the points captured so far so they all feed one fit."""
-        if not (self.is_active and self._awaiting_pose):
-            return
-        self.current_pose += 1
-        self._awaiting_pose = False
-        self.notice = ""
-        self.current_idx = 0
-        self.targets = self.pattern.generate(self.screen_width, self.screen_height)
-        self.skipped_indices = []
-        self.is_collecting = False
-        self.collector.reset()
-        if self.jump_gate is not None:
-            self.jump_gate.reset()
-        print(f"Pose {self.current_pose}/{self.num_poses}: "
-              f"{self.next_pose_guidance(self.current_pose)}")
-        print("  Look at the RED dot and press 'c'.")
 
     def skip(self) -> None:
         """User pressed 's'. Mark current target skipped, advance or finish."""
@@ -396,7 +306,6 @@ class CalibrationRoutine:
         self.captured_pupil.append(result.pupil_median)
         self.captured_scene.append(result.scene_median)
         self.captured_screen.append(self.targets[self.current_idx])
-        self.captured_fixation_ids.append(self._fixation_id)
         self._log_aruco_check(result.scene_median)
         append_label_rows(self.labels_path, self._pending_rows)
         self._pending_rows = []
@@ -427,10 +336,7 @@ class CalibrationRoutine:
 
     def _advance_or_finish(self) -> None:
         if self.current_idx + 1 >= self.total_points:
-            if self.current_pose < self.num_poses and not self._in_pass_two:
-                self._begin_pose_break()
-            else:
-                self._finish()
+            self._finish()
         else:
             self.current_idx += 1
             captured = len(self.captured_pupil)
@@ -441,29 +347,11 @@ class CalibrationRoutine:
                     print(f"  Captured {captured}/{self.total_points}. "
                           "Look at next dot, press 'c'.")
 
-    def _begin_pose_break(self) -> None:
-        """Grid for the current pose is done but more poses remain — pause and
-        wait for the user to reposition. Buffers are intentionally NOT cleared
-        so points accumulate across poses into one fit."""
-        self._awaiting_pose = True
-        self.is_collecting = False
-        self.collector.reset()
-        captured = len(self.captured_pupil)
-        next_pose = self.current_pose + 1
-        print(f"Pose {self.current_pose}/{self.num_poses} done "
-              f"({captured} points so far).")
-        print(f"  Next, {self.next_pose_guidance(next_pose)}, then press 'c' "
-              f"to start pose {next_pose}/{self.num_poses}.")
-
     def _finish(self) -> None:
         n = len(self.captured_pupil)
         skipped = len(self.skipped_indices)
         if self.recenter:
             self._recenter(n)
-            self._end()
-            return
-        if not self.fit_on_finish:
-            self._save_validation(n)
             self._end()
             return
         if isinstance(self.mapper, PolynomialGazeMapper):
@@ -484,17 +372,12 @@ class CalibrationRoutine:
             self._end()
             return
 
-        if self._should_run_pass_two(report):
-            self._begin_pass_two(report)
-            return
-
         self._report_and_save(report)
         self._end()
 
     def _recenter(self, n: int) -> None:
         """Finish a one-point recenter: adjust the live fit (if there is one)
-        and the CNN, in memory. calibration.json keeps the original, so 'l'
-        undoes this."""
+        and the CNN, in memory only."""
         if n < 1:
             print("No point captured — nothing adjusted.")
             return
@@ -518,78 +401,17 @@ class CalibrationRoutine:
             return
         moved = math.dist(before, self.captured_scene[0])
         print(f"Polynomial recentered: gaze was off by {moved:.0f}px here "
-              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px). "
-              "'l' restores the saved calibration.")
-
-    def _save_validation(self, n: int) -> None:
-        """Finish a collect-only validation run. The samples are already in the
-        session's labels.csv (written during capture, same as any calibration);
-        we only stamp a metadata.json tagged phase="validation" with no fit, so
-        dataset.py reads it like a normal session and measure_gaze_accuracy can
-        use it as held-out data. The live calibration.json is never touched."""
-        if n < 1:
-            print("No points captured — nothing to save as validation.")
-            return
-        if self.session_dir is None:
-            return
-        snapshot = self._build_snapshot()
-        write_session_metadata(self.session_dir, snapshot, report=None,
-                               degree=self.mapper_degree, phase="validation")
-        print(f"Validation capture complete ({n} points, held out — "
-              "the live calibration is unchanged).")
+              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px).")
 
     def _min_fit_points(self) -> int:
         if isinstance(self.mapper, PolynomialGazeMapper):
             return {2: 6, 3: 10}[self.mapper.degree]
         return 6
 
-    def _should_run_pass_two(self, report: FitReport) -> bool:
-        if self.recapture_worst_n <= 0 or self._in_pass_two:
-            return False
-        if report.per_point_errs is None:
-            return False
-        # Need enough surviving samples after drop to keep the fit valid
-        # with breathing room above the minimum.
-        keep = len(self.captured_pupil) - self.recapture_worst_n
-        return keep >= self._min_fit_points() + 1
-
-    def _begin_pass_two(self, report: FitReport) -> None:
-        errs = np.asarray(report.per_point_errs)
-        worst = sorted(np.argsort(errs)[-self.recapture_worst_n:].tolist())
-        print(f"Pass 1 LOO: avg={report.loo_avg_err:.1f}px, "
-              f"max={report.loo_max_err:.1f}px.")
-        print(f"  Re-prompting {len(worst)} worst fixations "
-              f"(per-point LOO errs: "
-              f"{[f'{errs[i]:.1f}px' for i in worst]}).")
-
-        # Worst indices are into the captured lists (skips excluded), so read
-        # the targets to redo from captured_screen, not self.targets.
-        recapture_target_pts = [self.captured_screen[i] for i in worst]
-        self._superseded_fixation_ids = [self.captured_fixation_ids[i]
-                                         for i in worst]
-
-        keep_idx = [i for i in range(len(self.captured_pupil)) if i not in worst]
-        self.captured_pupil = [self.captured_pupil[i] for i in keep_idx]
-        self.captured_scene = [self.captured_scene[i] for i in keep_idx]
-        self.captured_screen = [self.captured_screen[i] for i in keep_idx]
-        self.captured_fixation_ids = [self.captured_fixation_ids[i]
-                                      for i in keep_idx]
-
-        self.targets = recapture_target_pts
-        self.skipped_indices = []
-        self.current_idx = 0
-        self.is_collecting = False
-        self.collector.reset()
-        if self.jump_gate is not None:
-            self.jump_gate.reset()
-        self._in_pass_two = True
-        print("  Look at the RED dot and press 'c'.")
-
     def _report_and_save(self, report: FitReport) -> None:
         skipped = len(self.skipped_indices)
-        pass_label = " (pass 2)" if self._in_pass_two else ""
         print(f"Polynomial calibration fitted ({report.n_points} points, "
-              f"{skipped} skipped, degree {self.mapper_degree}){pass_label}.")
+              f"{skipped} skipped, degree {self.mapper_degree}).")
         print(f"  LOO error: avg={report.loo_avg_err:.1f}px, "
               f"max={report.loo_max_err:.1f}px")
         snapshot = self._build_snapshot()
@@ -600,9 +422,6 @@ class CalibrationRoutine:
         if report.loo_avg_err > err_threshold:
             print(f"  WARNING: High error (>{err_threshold:.0f}px at this "
                   "scene-cam resolution) — consider recalibrating.")
-        source_session = (os.path.basename(os.path.normpath(self.session_dir))
-                          if self.session_dir else None)
-        save_calibration(snapshot, self.mapper, source_session=source_session)
         if self.session_dir is not None:
             write_session_metadata(self.session_dir, snapshot, report,
                                    self.mapper_degree)
@@ -612,7 +431,6 @@ class CalibrationRoutine:
         self.is_active = False
         self.is_collecting = False
         self.current_idx = -1
-        self._in_pass_two = False
 
     def _build_snapshot(self) -> CalibrationSnapshot:
         anchors = self.target_mapper.screen_anchor_points()
@@ -627,7 +445,6 @@ class CalibrationRoutine:
             pupil_vectors=np.array(self.captured_pupil),
             scene_points=np.array(self.captured_scene),
             screen_points=np.array(self.captured_screen),
-            superseded_fixation_ids=list(self._superseded_fixation_ids),
             aruco_screen_centers=aruco_screen_centers,
             scene_size=self.scene_size,
             screen_size=screen_size,

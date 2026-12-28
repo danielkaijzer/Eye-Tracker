@@ -5,7 +5,9 @@ degree 3 (10 coeffs: degree-2 + [x^3, y^3, x^2 y, x y^2]).
 
 Two independent least-squares fits — one for scene_x, one for scene_y.
 LOO error = leave-one-out reprojection error in scene-cam pixels;
-per-point LOO errors are returned for two-pass recapture logic.
+per-point LOO errors are returned for extras/measure_gaze_accuracy.py.
+The App calibrates at degree 2; degree 3 is for sessions recorded with the
+removed detailed and multi-pose calibrations.
 
 Possible optimization, not needed at current grid sizes: the hat-matrix identity
 (LOO residual = ordinary residual / (1 − hᵢᵢ)) avoids the per-point refits. A
@@ -132,27 +134,3 @@ class PolynomialGazeMapper(GazeMapper):
 
     def is_fitted(self) -> bool:
         return self.coeffs_x is not None and self.coeffs_y is not None
-
-    def state_dict(self) -> dict:
-        if not self.is_fitted():
-            return {}
-        return {
-            "poly_coeffs_x": self.coeffs_x,
-            "poly_coeffs_y": self.coeffs_y,
-            "poly_degree": self.degree,
-        }
-
-    def load_state_dict(self, state: dict) -> None:
-        cx = np.asarray(state["poly_coeffs_x"])
-        cy = np.asarray(state["poly_coeffs_y"])
-        degree = state.get("poly_degree")
-        if degree is None:
-            degree = next((d for d, k in _FEATURE_COUNT.items() if k == len(cx)), None)
-            if degree is None:
-                raise ValueError(
-                    f"Cannot infer polynomial degree from {len(cx)} coefficients."
-                )
-        self.degree = int(degree)
-        self.pupil_offset = np.zeros(2)
-        self.coeffs_x = cx
-        self.coeffs_y = cy

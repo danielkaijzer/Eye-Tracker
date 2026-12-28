@@ -1,4 +1,4 @@
-"""ArUco-based screen<->scene homography (the current TargetMapper impl).
+"""ArUco-based screen<->scene homography.
 
 Four corner markers (IDs 0=TL, 1=TR, 2=BR, 3=BL) sit inside white quiet zones
 at each corner of the calibration screen. We detect them in the scene-cam
@@ -30,9 +30,8 @@ matrix). This is what _pixel_to_hspace/_hspace_to_pixel below convert to/from.
 Everything a caller actually consumes — labels.csv scene_target_x/y, the
 live gaze overlay, saved scene frames — must stay in RAW scene-cam pixel
 space, since that's the space the raw frame itself (and the live prediction
-drawn on top of it) is in. So every public projection (project_via_homography,
-screen_to_scene, scene_to_screen) redistorts back to pixel space before
-returning — callers never need to know which space H was solved in.
+drawn on top of it) is in. So project_via_homography redistorts back to pixel
+space before returning — callers never need to know which space H was solved in.
 """
 import json
 import os
@@ -44,10 +43,12 @@ import numpy as np
 from scripts.eyetracker.calibration.paths import scene_intrinsics_path
 from scripts.eyetracker.config import ARUCO_IDS, ARUCO_QUIET_ZONE_PX
 from scripts.eyetracker.scene.aruco_dict import detect_markers
-from scripts.eyetracker.scene.target_mapper import TargetMapper, XY
 
 
-class ArucoHomography(TargetMapper):
+XY = Tuple[float, float]
+
+
+class ArucoHomography:
     def __init__(self,
                  marker_ids: Tuple[int, ...] = ARUCO_IDS,
                  quiet_zone_px: int = ARUCO_QUIET_ZONE_PX):
@@ -185,20 +186,8 @@ class ArucoHomography(TargetMapper):
 
     def cached_homography(self) -> Tuple[Optional[np.ndarray], Optional[float]]:
         """Solve the homography from the detection cached by the most recent
-        process_frame() call — no re-detection. Only valid for that same frame;
-        callers holding a different frame must use compute_homography()."""
+        process_frame() call — no re-detection. Only valid for that same frame."""
         return self._homography_from(self._cached_corners, self._cached_ids)
-
-    def compute_homography(self, scene_bgr: Optional[np.ndarray]
-                           ) -> Tuple[Optional[np.ndarray], Optional[float]]:
-        """Detect markers in scene_bgr and solve for the 3x3 screen->scene
-        homography H and the mean reprojection error in scene-cam pixels.
-        (None, None) on failure. Prefer cached_homography() when
-        process_frame() already ran on this exact frame."""
-        if scene_bgr is None:
-            return None, None
-        corners, ids = detect_markers(scene_bgr)
-        return self._homography_from(corners, ids)
 
     def _homography_from(self, corners, ids
                          ) -> Tuple[Optional[np.ndarray], Optional[float]]:
@@ -246,7 +235,7 @@ class ArucoHomography(TargetMapper):
     def project_via_homography(self, xy_screen: XY,
                                H: np.ndarray) -> Optional[XY]:
         """Project an on-screen point through H (as returned by
-        cached_homography()/compute_homography()) to RAW scene-cam pixel
+        cached_homography()) to RAW scene-cam pixel
         coordinates, redistorting if H was solved in H-space. Centralizes the
         homogeneous divide + redistort so callers (routine.py) never touch H
         directly or need to know which space it was solved in."""
@@ -256,31 +245,3 @@ class ArucoHomography(TargetMapper):
             return None
         xy_h = out[:2] / out[2]
         return self._hspace_to_pixel(xy_h)
-
-    # ---- TargetMapper interface ----
-
-    def is_ready(self, scene_frame: np.ndarray) -> bool:
-        H, _ = self.compute_homography(scene_frame)
-        return H is not None
-
-    def screen_to_scene(self, xy_screen: XY, scene_frame: np.ndarray) -> Optional[XY]:
-        H, _ = self.compute_homography(scene_frame)
-        if H is None:
-            return None
-        return self.project_via_homography(xy_screen, H)
-
-    def scene_to_screen(self, xy_scene: XY, scene_frame: np.ndarray) -> Optional[XY]:
-        H, _ = self.compute_homography(scene_frame)
-        if H is None:
-            return None
-        try:
-            H_inv = np.linalg.inv(H)
-        except np.linalg.LinAlgError:
-            return None
-        xy_h = self._pixel_to_hspace(
-            np.array([[xy_scene[0], xy_scene[1]]], dtype=np.float64))[0]
-        v = np.array([xy_h[0], xy_h[1], 1.0], dtype=float)
-        out = H_inv @ v
-        if abs(out[2]) < 1e-9:
-            return None
-        return (float(out[0] / out[2]), float(out[1] / out[2]))

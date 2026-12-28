@@ -10,6 +10,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-28 · **Decision:** removed the detailed (`d`), multi-pose (`m`) and validation
+  (`v`) calibrations. The CNN with the `o` recenter works well enough that the polynomial
+  is rarely used; `c` stays for now. Their old sessions still load and still train the CNN.
+  The `l` key (load the last saved calibration) went too, for the same
+  reason. It also undid a recenter; now press `o` again, or restart.
+  `calibration.json` went with it: nothing else read it, and a session's `labels.csv` can be refit.
 - 2026-12-27 · Retrained with the varied-angle runs (13,672 samples, 14 sittings, 160x120, 3
   seeds): better again. Median px on the 13 earlier sittings, each unseen in its turn: 65-70 →
   59-62, 39-40 → 36-37 after a simulated recenter (90th percentile 96-104 → 77-82). After
@@ -227,7 +233,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   usable across rig changes.
 - Before 2026-06 · Polynomial ceiling: a narrow central grid gave 0.39° avg /
   0.94° max LOO; a wider grid made the fit worse everywhere (~1.56° avg). Don't
-  tune the polynomial (degree, grid size, point count). → `docs/calibration_coverage.md`
+  tune the polynomial (degree, grid size, point count). The error
+  grows away from the calibrated area. → `extras/measure_gaze_accuracy.py`
 - 2026-12-27 · Benchmark: Pupil Labs Neon, 1.8° uncalibrated and 1.3° with an offset
   correction (medians across subjects, 60°×35° field, published by Pupil Labs). The offset
   correction is comparable to our one-point recenter, but our numbers are one person on a
@@ -421,6 +428,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   git.
 - 2026-06-06 · Persistence moved off `.npz` to JSON + CSV (`calibration.json`,
   per-session `metadata.json` + `labels.csv`). → `docs/dataset_format.md`
+  Superseded in part 2026-12-28: `calibration.json` is gone.
 
 ## Scope
 

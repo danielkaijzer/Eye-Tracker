@@ -20,7 +20,6 @@ data/recordings/             # full-rate recordings (key 'w'); may be a symlink
     eye.mjpeg, scene.mjpeg   # original camera JPEGs, back to back
     eye_frames.csv, scene_frames.csv   # one row per frame
 scripts/eyetracker/
-  calibration.json           # live polynomial model restored at runtime
   scene_intrinsics.json      # scene-cam intrinsics (K, dist)
   eye_intrinsics.json        # eye-cam intrinsics, in the app's cropped 640x480 frames
 rig_calibrations/
@@ -28,16 +27,6 @@ rig_calibrations/
 ```
 
 ## Artifacts
-
-### `calibration.json` — the live model
-Just what the runtime needs to restore the mapper. Raw samples are **not** stored
-here; they live in the source session's `labels.csv` (named via `source_session`).
-
-```json
-{ "coord_space": "scene", "timestamp": 0.0, "source_session": "session_<ts>",
-  "scene_size": [w, h], "screen_size": [w, h],
-  "model": { "type": "polynomial", "degree": 2, "coeffs_x": [...], "coeffs_y": [...] } }
-```
 
 ### `session_<ts>/metadata.json` — the dataset record
 Self-contained: each session inlines a snapshot of the active intrinsics/extrinsics
@@ -62,7 +51,6 @@ extrinsics jig and richer per-frame capture).
                 "ids": [...], "screen_centers": [[x, y], ...] },
   "calibration_target": { "style": "bullseye", "diameter_px": 40, "cross_px": 10,
                           "center_diameter_px": 8 },
-  "superseded_fixation_ids": [],
   "rig_calibration_id": null,
   "intrinsics": { "eye": null, "scene": { "K": [[...]], "dist": [...], "reproj_rms": n } },
   "extrinsics": null,
@@ -73,8 +61,9 @@ extrinsics jig and richer per-frame capture).
 Sessions without the field, and three from 2026-12-25 marked `"dot"`, used a plain
 40 px dot.
 
-`phase` is `"calibration"`, `"validation"` (held out, never fitted) or `"recenter"`
-(one point, used to adjust the live calibration; `fit` is null for the last two).
+`phase` is `"calibration"` or `"recenter"` (one point, used to adjust the live gaze;
+`fit` is null). Sessions from before 2026-12-28 can also be `"validation"` (held out,
+never fitted; `fit` is null too).
 
 `fps` is measured from the frames the camera delivered, not how many the app used.
 `native_*` / `pixel_format` are the camera's own mode; eye `width` / `height` are the
@@ -148,12 +137,13 @@ Columns (see `LABELS_CSV_HEADER` in `calibration/persistence.py`):
 timestamp, scene_target_x, scene_target_y, eye_frame_ts, scene_frame_ts`. Appended row-by-row during capture so a
 mid-session crash keeps what was already written. `fixation_id` is unique within a
 session (one per capture attempt, so rejected/aborted attempts leave gaps) and
-names the images (`fix<id>_sample<n>.png`). A screen point can appear under
-several ids: once per pose in multi-pose, and twice when the detailed routine
-recaptures it. `metadata.json`'s `superseded_fixation_ids` lists the pass-1
-ids a recapture replaced; drop them to reproduce the live fit. Sessions from
-before 2026-09-23 reused ids across poses/recapture passes (and overwrote those
-images), so their `fixation_id` is unreliable there. Richer per-frame fields
+names the images (`fix<id>_sample<n>.png`). In sessions from the detailed and
+multi-pose calibrations (removed 2026-12-28), a screen point can appear under
+several ids: once per pose, or twice if it was recaptured. `metadata.json`'s
+`superseded_fixation_ids` (those sessions only) lists the ids a recapture
+replaced; drop them to reproduce the live fit. Sessions from before 2026-09-23
+reused ids across poses/recapture passes (and overwrote those images), so their
+`fixation_id` is unreliable there. Richer per-frame fields
 (ellipse params, pye3d 3D vectors, normalized-image paths) from
 `docs/data_collection.md` are added as the pipeline starts producing them.
 

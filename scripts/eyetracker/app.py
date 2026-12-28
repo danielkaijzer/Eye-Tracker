@@ -16,9 +16,6 @@ from typing import Optional
 import cv2
 import numpy as np
 
-from scripts.eyetracker.calibration.persistence import (
-    load_calibration as load_calibration_state,
-)
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
 from scripts.eyetracker.cameras.base import CameraSource
 from scripts.eyetracker.cameras.utils import crop_to_aspect_ratio
@@ -75,9 +72,6 @@ class App:
                  smoother: OneEuroSmoother,
                  target_mapper: ArucoHomography,
                  quick_routine: CalibrationRoutine,
-                 detailed_routine: CalibrationRoutine,
-                 multipose_routine: CalibrationRoutine,
-                 validation_routine: CalibrationRoutine,
                  recenter_routine: CalibrationRoutine,
                  overlay: CalibrationOverlay,
                  display: Display,
@@ -92,18 +86,13 @@ class App:
         self.smoother = smoother
         self.target_mapper = target_mapper
         self.quick_routine = quick_routine
-        self.detailed_routine = detailed_routine
-        self.multipose_routine = multipose_routine
-        self.validation_routine = validation_routine
         self.recenter_routine = recenter_routine
         # `routine` is the currently-active calibration state machine.
         # `_start_calibration` reassigns it to whichever routine the hotkey
-        # selected (quick / detailed / multi-pose / validation / recenter).
+        # selected (quick calibration or recenter).
         self.routine = quick_routine
         # All routines that need scene_size + jump_gate wired before use.
-        self._all_routines = (quick_routine, detailed_routine,
-                              multipose_routine, validation_routine,
-                              recenter_routine)
+        self._all_routines = (quick_routine, recenter_routine)
         self.overlay = overlay
         self.display = display
         # gaze.cnn.CnnGaze, or None if there's no trained model; runs next to
@@ -166,12 +155,11 @@ class App:
             self._settle_eye_exposure()
         self.display.open()
 
-        print("Controls: 'c' = quick calibrate, 'd' = detailed calibrate, "
-              "'m' = multi-pose calibrate, 'v' = validation capture, "
+        print("Controls: 'c' = calibrate, "
               "'o' = one-point recenter, "
               "'w' = start / stop full-rate recording, "
               "'f' = follow a moving dot while recording, "
-              "'l' = load calibration, 'r' = reset pupil 3D model, "
+              "'r' = reset pupil 3D model, "
               "'q' = quit, space = pause")
         print("Scene exposure: '[' / ']' = darker / brighter (fine), "
               "'{' / '}' = darker / brighter (coarse) — also works during "
@@ -425,31 +413,17 @@ class App:
             return False
         if raw == ord(' '):
             self.display.wait_for_pause()
-        elif key == 'l':
-            self._handle_load()
         elif key == 'c':
             if not self.routine.is_active:
                 self._start_calibration(self.quick_routine)
-            elif self.routine.awaiting_pose:
-                self.routine.begin_next_pose()
             elif not self.routine.is_collecting:
                 self.routine.begin_capture()
-        elif key == 'd':
-            if not self.routine.is_active:
-                self._start_calibration(self.detailed_routine)
-        elif key == 'm':
-            if not self.routine.is_active:
-                self._start_calibration(self.multipose_routine)
-        elif key == 'v':
-            if not self.routine.is_active:
-                self._start_calibration(self.validation_routine)
         elif key == 'o':
             if not self.routine.is_active:
                 if self.mapper.is_fitted() or self.cnn is not None:
                     self._start_calibration(self.recenter_routine)
                 else:
-                    print("Nothing to recenter — calibrate ('c') or load "
-                          "('l') first.")
+                    print("Nothing to recenter — calibrate ('c') first.")
         elif key == 'f' or (key == '\x1b' and self._target_proc is not None):
             if self._target_proc is None:
                 self._start_moving_target()
@@ -725,13 +699,6 @@ class App:
             if state is not None:
                 parts.append(f"scene:{state}")
         return "  ".join(parts)
-
-    def _handle_load(self) -> None:
-        load_calibration_state(self.mapper)
-        self.smoother.reset()
-        if self.cnn is not None:        # 'l' undoes a recenter
-            self.cnn.offset = np.zeros(2)
-            self.cnn_smoother.reset()
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
         self._hide_corner_markers()     # they'd cover the calibration's own

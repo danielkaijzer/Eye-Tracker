@@ -7,11 +7,10 @@ live calibration), and reports error in pixels and degrees. Two views:
 - In-sample: leave-one-out error over the fit points, binned by eccentricity
   (angular distance from the scene-cam principal point). Because head-on
   calibration clusters points near scene-center, the inner bins dominate.
-- Held-out: pass one or more validation session dirs (captured with 'v', tagged
-  `phase: validation`, ideally at steep head angles). The fit is evaluated on
-  data it never saw, binned by eccentricity — this is what quantifies accuracy
-  *outside* the calibrated region. A validation session is a normal session with
-  labels.csv but no fit, so it loads exactly like a calibration one.
+- Held-out: pass one or more other session dirs with --val. The fit is
+  evaluated on data it never saw, binned by eccentricity: this is what
+  quantifies accuracy *outside* the calibrated region. (Sessions tagged
+  `phase: validation` were captured for this with the removed 'v' key.)
 
 The fit uses the per-fixation median of the raw labels.csv rows, which closely
 tracks the live-calibration fit (live uses the median of inlier samples; this
@@ -60,7 +59,7 @@ def _load_fixation_medians(session_dir: str):
     (metadata, pupil_vectors, scene_points, screen_points); metadata is None for
     legacy sessions with no metadata.json."""
     metadata, df = load_session(session_dir)
-    # Drop pass-1 fixations a recapture replaced, matching the live fit.
+    # Older sessions: drop fixations a recapture replaced, like the live fit.
     superseded = (metadata or {}).get("superseded_fixation_ids") or []
     df = df[~df["fixation_id"].isin(superseded)]
     grouped = df.groupby("fixation_id").median(numeric_only=True)
@@ -156,8 +155,8 @@ def main():
                         help="calibration session dir to analyze "
                              "(default: most recent under data/calibration/)")
     parser.add_argument("--val", nargs="*", default=[],
-                        help="held-out validation session dir(s) to evaluate the "
-                             "fit against (captured with 'v'; globs allowed).")
+                        help="held-out session dir(s) to evaluate the fit "
+                             "against (globs allowed).")
     args = parser.parse_args()
 
     session = _resolve_session(args.session)
@@ -203,7 +202,7 @@ def main():
                                   eccentricity, errors, fx)
 
     if not args.val:
-        print("(no --val sessions given; pass a validation session dir to "
+        print("(no --val sessions given; pass another session dir to "
               "measure held-out / wide-angle accuracy)")
 
     print("Worst in-sample points (sorted worst → best):")
