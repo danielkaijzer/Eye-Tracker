@@ -28,19 +28,27 @@ In order; details in the items below. Update this list at every milestone.
 ## CNN gaze model
 
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
-10,684 samples from 13 sittings (4,425 calibration, 6,259 moving-target), one person.
+13,672 samples from 14 sittings (4,470 calibration, 9,202 moving-target), one person.
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
+- [ ] Try a higher scene cam gain: markers seen at a steep angle are nearly black at 10 ms
+      exposure, with the monitor and markers already at full brightness. Compare markers
+      found and corner fit at a few gains, straight on (glare) and at steep angles. Gain may
+      only scale the image, as on the eye cam (findings); then try 15-20 ms, minding blur.
 - [ ] In-app hint when fewer than three markers are in view during `f`: one run on
       2026-12-27 was 2% usable, and nothing said so
-- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on the
-      original 12 sittings: 45-52 px median, 36-39 after a simulated recenter (findings)
+- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
+      0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
+      the 2026-12-27 session gained ~2,700 usable frames since the last pack.
+- [ ] On another day, record level and steep runs mixed, first without touching the headset,
+      then re-seated, and score them before retraining: separates head angle from headset
+      shift, which changed together on 2026-12-27 (findings)
 - [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
       more days of data fix it.
 - [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training
-      shifts (findings). Still ~86 down per 100 px after the 2026-12-27 retrain: try a 3-5 point
+      shifts (findings). Still ~88 down per 100 px after the last retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
 ## Mouse clicks
@@ -146,6 +154,9 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 
 ## Housekeeping
 
+- [ ] Idea, low priority: dim each marker automatically when it glares in the scene image.
+      They are already at full brightness, so it can't help faint ones. The moving dot runs
+      in its own process and would need the levels sent to it.
 - [ ] Eye cam resets / drops off USB often (~25x on 2026-09-23, incl.
       `can't read configurations, error -71`), worse through passive USB
       extension cables. Try a powered hub near the headset / short or active
