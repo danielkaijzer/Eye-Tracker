@@ -78,10 +78,6 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 | `space` | Pause |
 | `q` | Quit |
 
-For why `m` and `v` exist and how to read the accuracy numbers, see
-[`docs/calibration_coverage.md`](docs/calibration_coverage.md) and
-[`docs/multipose_calibration.md`](docs/multipose_calibration.md).
-
 ## Repo layout
 
 ```
