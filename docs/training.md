@@ -34,5 +34,16 @@ How the data is split and why: `scripts/eyetracker/gaze_dataset.py`.
 5. Copy `gaze_cnn.pt` back to `data/` on the Jetson, and keep the printed output. The App
    loads it at startup and draws its gaze as a green dot; no calibration needed.
 
+6. **After every training run, check the README's accuracy numbers.** Train 3 seeds
+   (`--seed 0`, `1`, `2`, each with its own `--out`), then for each one:
+
+       python -m scripts.extras.simulate_recenter data/<name>_held_out.csv
+
+   Average the "Degrees" table's `cnn` row over the seeds, never the best seed: `after_deg`
+   is the README's one-point correction, `before_deg` no correction. If they improved, open a
+   PR that updates the README table and `docs/findings.md`. Use the kind of model that runs
+   live (image size, training data), and write down which sittings were scored: the test set
+   grows with every batch, so part of a change can come from that.
+
 On the Jetson, PyTorch from `--index-url https://download.pytorch.org/whl/cpu` works in
 the `et` env for tests, but a full run would take hours.

@@ -102,7 +102,25 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
     in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
     Other runs in that position were in training, so this isn't a test on a new day.
-- 2026-12-28 · **Headline accuracy in degrees** (the README's numbers), 160x120 CNN, angle at
+- 2026-12-28 · **Headline accuracy, retrained with that day's gaze data** (the README's numbers):
+  160x120 CNN, 17,568 samples, all 19 sittings scored, each unseen in its turn. Mean of 3 seeds,
+  degrees at the scene camera; "offset" = simulated one-point recenter.
+
+  | | Median | Mean | 90th percentile |
+  |---|---|---|---|
+  | No offset | 1.4° | 1.7° | 3.2° |
+  | Simulated offset | 1.1° | 1.3° | 2.3° |
+
+  - What the new data added, on sittings 0-15 with the same folds and seeds, trained without →
+    with sittings 16-18: median 1.53° → 1.45° (52 → 47-51 px), no change with the offset (1.10°).
+    Mostly sitting 0 (35 px better); 10 of 16 improved. The rest of the drop from 1.6° is the
+    folds: the same sittings are now grouped differently.
+  - 320x240 on the same data and folds (one seed) isn't clearly better: 1.7° and 1.0°. So 160x120
+    stays, and it's faster.
+  - 18 of the 19 sittings share a day with training data, so this isn't new-day accuracy.
+    → `extras/simulate_recenter.py` on `train_gaze_cnn`'s held-out CSV
+- **Superseded in part 2026-12-28** (held-out rows: entry above) · 2026-12-28 · **Headline
+  accuracy in degrees** (the README's numbers until then), 160x120 CNN, angle at
   the scene camera through its lens calibration. "Offset" = one-point recenter.
 
   | | Median | Mean | 90th percentile |
