@@ -188,7 +188,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   → `display/tk_overlay.py`
 - 2026-09-24 · Scene cam horizontal FOV is ~54° (fx 1894.7 px at 1920 wide), so
   multi-pose calibration is capped by when a corner marker leaves the frame, not
-  by the lens. → `TODO_multipose_coverage.md`
+  by the lens. Labeling and `f` have needed only 3 of the 4 since 2026-12-27; the
+  calibrations still need all 4. → `scene/marker_search.py`
 - 2026-09-23 · Calibration labels, fit and live prediction check out (quick
   9-point LOO ~14–28 px). Remaining error is physical: gaze is only exact at the
   calibration depth (eye↔scene parallax), and the pupil-only mapping is very
@@ -201,7 +202,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   → `tests/test_aruco_homography_undistort.py`
 - 2026-06-29 · A half-finished hat-matrix LOO refactor once returned all-zero LOO
   errors, silently breaking recapture targeting and accuracy reports.
-  → `docs/loo_error_notes.md`, `tests/test_polynomial_loo.py`
+  → `tests/test_polynomial_loo.py`
 - 2026-06-06 · **Decision:** the roadmap is polynomial → CNN (eye image in, gaze
   point out), with no 3D-model step. First, data collection whose sessions stay
   usable across rig changes.
@@ -358,15 +359,6 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Timing and sync
 
-- 2026-12-15 · *Unverified (from specs, not measured):* for click times,
-  click↔eye jitter matters more than a constant offset. The MX Master 3S polls at
-  125 Hz (up to 8 ms jitter); use a wired 1000 Hz mouse, ideally on the Jetson's
-  clock. Mac↔Jetson sync over a cable: chrony/LSL ~0.1–0.5 ms, GPIO pulse ~10 µs.
-  → `docs/click_timing.md`
-- 2026-12-15 · **Direction (not yet decided):** finish `timestamping` on Linux
-  first; later also support a hybrid where the Jetson records the cameras and a
-  Mac is the front end over a cable, with the clock offset logged per session.
-  → `docs/click_timing.md`
 - **Superseded 2026-12-25** (offset depends on eye exposure and scene row; see
   Cameras) · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to run,
   ~±2 ms systematic.

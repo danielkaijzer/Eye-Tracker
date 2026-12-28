@@ -4,7 +4,7 @@ Running backlog of open work. Put the branch/PR next to an item while it's in
 flight; check it off when the work is done on its branch, and delete it once
 that merges (git history keeps it). Move any finding worth keeping (a
 measurement, a gotcha) into the relevant doc first. Detailed per-feature plans
-get their own `TODO_<topic>.md` (e.g. `TODO_multipose_coverage.md`).
+get their own `TODO_<topic>.md`.
 
 Rig: Jetson Orin (JetPack 6, Ubuntu 22.04) + Philips 221V8LB @ 1920x1080 100 Hz.
 Eye cam: Arducam OV9281 (`0x0c45:0x6366`). Scene cam: `0x0bda:0xd565`.
@@ -47,21 +47,10 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       shifts (findings). Still ~88 down per 100 px after the last retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
-## Mouse clicks
-
-Timing and sync options: `docs/click_timing.md`.
-
-- [ ] Get a wired 1000 Hz mouse for research runs (the MX Master 3S is 125 Hz)
-- [ ] Validate the click path before collecting data. The flash sync test only covers the
-      cameras; click times were only checked with simulated clicks, not a physical mouse
-- [ ] Record with `w` while moving the mouse fast: check `cursor.csv` and that no eye
-      frames go missing
-- [ ] Later: hybrid mode (Jetson records, Mac front end over USB-C Ethernet):
-      clock sync via chrony/LSL or a GPIO pulse, `NSEvent.timestamp` for
-      clicks, measured clock offset in `metadata.json`
-
 ## Capture architecture
 
+- [ ] Record with `w` while moving the mouse fast: check `cursor.csv` and that no eye
+      frames go missing
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
 - [ ] Save the cameras' original JPEGs for calibration samples instead of PNGs:
@@ -87,7 +76,7 @@ Timing and sync options: `docs/click_timing.md`.
       exposure) and pins down the scene readout time (21-27 ms)
 - [ ] Absolute eye timestamp-to-light offset (display-independent): an IR LED
       driven from a Jetson GPIO pin in view of the eye cam, toggled with host
-      timestamps. Matters for click-label timing / latency studies
+      timestamps. Matters for latency studies
 - [ ] The Activities overview hides the corner markers, so the message says it "can't find
       the screen" while the screen is in full view. Skip the message then.
 - [ ] Place the screen from 2 or 3 corner markers when the others are out of view (each
@@ -140,9 +129,6 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
       `_scene_cam_settings` out of `__main__.py` into a shared module (the
       calibration scripts import them from `__main__` for now), and drop
       "(planned)" from the `rig_calibrations` heading in `docs/dataset_format.md`
-- [ ] Multi-pose coverage at steep head angles: live marker count as pose
-      guidance, then more border markers so any 4 well-spread ones work
-      (`TODO_multipose_coverage.md`)
 - [ ] Parallax model: calibrate at 2+ depths, use the eye-to-scene offset to
       correct gaze for a given depth (needs a runtime depth source: assumed,
       scene depth, or vergence from a second eye cam)
