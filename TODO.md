@@ -17,10 +17,9 @@ In order; details in the items below. Update this list at every milestone.
 1. Collect 30 s moving-target runs on many different days: 2-4 per session, re-seating the
    headset before each one (`f` recenters by itself)
 2. Score the live CNN on each new session before retraining (CNN gaze model)
-3. Check the automatic recenter at the start of `f` on the rig (CNN gaze model)
-4. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
-5. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-6. Record the rig calibration in session `metadata.json`, then polish data collection
+3. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
+4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+5. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
@@ -51,7 +50,7 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       shifts (findings). ~94 down per 100 px on the 2026-12-28 runs: less dropout might help
 - [ ] Keep the recenter fresh: an `o` over a minute old is much worse than one from the run
       itself, and more points barely help on a new day (findings). `f` now recenters on its
-      first second: check it on the rig. Next, try it from mouse clicks during normal use.
+      first second. Next, try it from mouse clicks during normal use.
 - [ ] Find out why the CNN's error swings ~35 px within one 2 s `o`; eyelid opening is a guess.
 
 ## Capture architecture
