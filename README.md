@@ -128,37 +128,6 @@ data/                       # Calibration sessions + recordings (gitignored)
 requirements.txt            # Python deps (OpenCV, numpy, pupil-detectors)
 ```
 
-## Pipeline
-
-```mermaid
-flowchart LR
-    EYE(["<b>Eye camera</b><br/>infrared, 120 fps"])
-    SCENE(["<b>Scene camera</b><br/>30 fps"])
-    PUPIL["<b>Pupil detector</b><br/>skips blinks"]
-    CNN["<b>Gaze CNN</b><br/>eye image to gaze point"]
-    MARKERS["<b>Screen markers</b><br/>ArUco"]
-    SMOOTH["<b>1€ smoother</b>"]
-    VIEW(["<b>Live gaze</b><br/>on the scene view"])
-
-    EYE --> CNN
-    EYE --> PUPIL --> CNN
-    CNN --> SMOOTH --> VIEW
-    SCENE --> VIEW
-    SCENE --> MARKERS
-    MARKERS -.->|"training labels,<br/>one-point correction"| CNN
-
-    classDef camera fill:#1f6feb,stroke:#1f6feb,color:#ffffff
-    classDef step fill:#eaeef2,stroke:#8c959f,color:#1f2328
-    classDef model fill:#8250df,stroke:#8250df,color:#ffffff
-    classDef result fill:#1a7f37,stroke:#1a7f37,color:#ffffff
-    class EYE,SCENE camera
-    class PUPIL,MARKERS,SMOOTH step
-    class CNN model
-    class VIEW result
-```
-
-The CNN predicts gaze from the whole eye image. The markers say where an on-screen dot is in the scene image: that gives the labels for training ([`docs/training.md`](docs/training.md)) and the one-point correction.
-
 ## Code style
 
 - **Python** — [PEP 8](https://peps.python.org/pep-0008/). Enforced by `flake8` in CI (`.github/workflows/linter.yml`): blocking on `E9`/`F63`/`F7`/`F82` (syntax errors, undefined names), with line length 127 and McCabe complexity 10 as non-blocking warnings. Public-facing modules, classes, and functions carry docstrings.
