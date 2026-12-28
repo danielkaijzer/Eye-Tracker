@@ -10,6 +10,17 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-28 · **The click recenter holds across the screen on a new day.** Two `w` recordings
+  with clicks all over (149 scored), a day the model hadn't trained on; same rule as the App's,
+  computed offline from the recordings. Median px at the next click:
+
+  | | No recenter | `f` 25-32 min earlier | Clicks | Each recording's own best offset |
+  |---|---|---|---|---|
+  | All clicks | 80 | 65 | 25 | 24 |
+  | Over 300 px from the center (47) | 90 | 73 | 25 | 25 |
+
+  - 90th percentile 103 → 55. A better offset can't gain more: what's left isn't an offset.
+  - Scored at clicks only, where the eyes have just settled on something.
 - 2026-12-28 · **Clicks keep the CNN recentered during a `w` recording**: median error over the
   last 5 clicks, from the third on, comparing each click with the gaze 0.4-0.1 s before it.
   Replayed through the App's code; median px at the next click, so using past clicks only:
@@ -20,7 +31,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   | 12-25, 3 recordings, 93 clicks | 37 | - | 37 |
 
   - On 12-28 every click was on a target at the screen's center, so this shows drift being
-    followed at one point, not accuracy elsewhere. The last recenter was seconds to 8 min old.
+    followed at one point (elsewhere: entry above). The last recenter was seconds to 8 min old.
   - On 12-25 the clicks were all over the screen but it gained nothing: the model had trained on
     other runs of that evening, so there was little offset to remove. 90th percentile 69 → 74.
   - A single click is a bad recenter: the first ones of two 12-25 recordings were 260 and 440 px
