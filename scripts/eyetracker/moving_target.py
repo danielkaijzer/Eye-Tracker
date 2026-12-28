@@ -44,9 +44,8 @@ TARGET_CSV_HEADER = ["ts", "x", "y", "kind", "segment"]
 
 _GRID = (6, 4)              # endpoints cycle through these cells, for coverage
 _CORNER_CLEARANCE_PX = 40   # keep the dot off the ArUco quiet zones
-_READY_S = 1.0              # status must be ok this long before the countdown
 _COUNTDOWN_S = 3
-_BLINK_S = 0.5              # shorter trouble doesn't restart the countdown
+_BLINK_S = 0.5              # shorter trouble doesn't stop the countdown
 _NO_PREVIEWS: dict = {}
 _PREVIEW = "preview"        # starts a stdin line with a picture
 
@@ -166,28 +165,37 @@ def run(session_dir: str, seed: int, duration: float, white: int) -> bool:
                    "path": [asdict(s) for s in path]}, f)
 
     show_preview = False
+    go_at: Optional[float] = None       # end of the countdown, once space is pressed
 
     def quit_requested() -> bool:
-        nonlocal show_preview
+        nonlocal show_preview, go_at
         win.pump()
         key = win.poll_key()
         show_preview ^= key == "p"
+        now = time.monotonic()
+        if key == "space" and go_at is None and status.ok_for(now) > 0:
+            go_at = now + _COUNTDOWN_S
         return status.closed or not win.is_open() or key in ("esc", "q")
 
-    # Wait for a visible pupil and enough markers, then count down.
+    # Wait for a visible pupil, enough markers and the space key, then count down.
+    # Losing the pupil or markers during the countdown means pressing space again.
     shown = None
     while True:
         if quit_requested():
             win.close()
             return False
-        ready = status.ok_for(time.monotonic())
-        left = math.ceil(_READY_S + _COUNTDOWN_S - ready)
-        if left <= 0:
+        now = time.monotonic()
+        if status.ok_for(now) == 0:
+            go_at = None
+            text = f"Waiting: {status.text}"
+        elif go_at is None:
+            text = "Press space when you're ready"
+        elif now < go_at:
+            text = str(math.ceil(go_at - now))
+        else:
             break
-        text = (str(left) if ready >= _READY_S else "Get ready" if ready > 0
-                else f"Waiting: {status.text}")
         # Hidden for the countdown: it covers the dot.
-        previews = status.previews if show_preview and ready < _READY_S else _NO_PREVIEWS
+        previews = status.previews if show_preview and go_at is None else _NO_PREVIEWS
         if (text, id(previews)) != shown:
             shown = text, id(previews)
             win.preview_enabled = bool(previews)

@@ -85,7 +85,8 @@ class TkCalibrationOverlay(CalibrationOverlay):
         for keysym, ch in (("c", "c"), ("s", "s"), ("q", "q"),
                            ("bracketleft", "["), ("bracketright", "]"),
                            ("braceleft", "{"), ("braceright", "}"),
-                           ("minus", "-"), ("equal", "="), ("p", "p")):
+                           ("minus", "-"), ("equal", "="), ("p", "p"),
+                           ("space", "space")):
             root.bind(f"<KeyPress-{keysym}>",
                       lambda _e, _ch=ch: self._on_key(_ch))
         root.bind("<KeyPress-Escape>", lambda _e: self._on_key("esc"))
