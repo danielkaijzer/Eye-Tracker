@@ -38,6 +38,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   session: 0-49 px and up to ~3° of rotation between that day's runs, at the same gaze
   point. Two level runs 3 hours apart matched within 2 px; a standing run a minute after
   the second was 40 px and ~2° off. Loose mount and slipping headset look the same here.
+  - The rotation is estimated by aligning eye images, so it includes the headset rolling on
+    the face and skin moving. The mount's own share is unmeasured, and probably under 2°.
   - Nudging real eye images by hand: a 10 px shift moves the CNN's gaze 14-20 px, 20 px
     20-29, 40 px 34-43. A 2° rotation moves it 67-72 px and 5° ~160, almost all of it a
     constant offset, which a recenter removes. Training varies the shift, not the rotation.
