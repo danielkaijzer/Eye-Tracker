@@ -344,15 +344,6 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Timing and sync
 
-- 2026-12-15 · *Unverified (from specs, not measured):* for click times,
-  click↔eye jitter matters more than a constant offset. The MX Master 3S polls at
-  125 Hz (up to 8 ms jitter); use a wired 1000 Hz mouse, ideally on the Jetson's
-  clock. Mac↔Jetson sync over a cable: chrony/LSL ~0.1–0.5 ms, GPIO pulse ~10 µs.
-  → `docs/click_timing.md`
-- 2026-12-15 · **Direction (not yet decided):** `timestamping` on Linux first (merged
-  2026-12-25); later also support a hybrid where the Jetson records the cameras and a
-  Mac is the front end over a cable, with the clock offset logged per session.
-  → `docs/click_timing.md`
 - **Superseded 2026-12-25** (offset depends on eye exposure and scene row; see
   Cameras) · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to run,
   ~±2 ms systematic.
