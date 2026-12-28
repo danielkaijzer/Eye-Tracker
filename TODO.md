@@ -36,11 +36,8 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Stop the eye camera turning on the rounded rod: try a rubber sleeve and a strap first,
       own 3D-printed glasses later (`3d-files/README.md`, Glasses). Run the jig calibration on
       the current glasses before changing them.
-- [ ] Test random rotation in CNN training (`--rotate 4`) against none: same pack, 3 seeds
-      each. Needed because a 2° turn of the eye camera costs ~70 px without a recenter
-      (findings). If it helps, make it the default.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
-      0-12: 59-62 px median, 36-37 after a simulated recenter (findings).
+      0-12: 55-58 px median, 34-36 after a simulated recenter (findings).
 - [ ] On another day, record level and steep runs mixed, first without touching the headset,
       then re-seated, and score them before retraining: separates head angle from headset
       shift, which changed together on 2026-12-27 (findings)
