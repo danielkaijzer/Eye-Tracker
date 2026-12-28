@@ -10,6 +10,15 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-27 · Retrained with the varied-angle runs (13,672 samples, 14 sittings, 160x120, 3
+  seeds): better again. Median px on the 13 earlier sittings, each unseen in its turn: 65-70 →
+  59-62, 39-40 → 36-37 after a simulated recenter (90th percentile 96-104 → 77-82). After
+  a recenter 12 of 13 sittings improved, sitting 5 most (74 → 34). The folds also changed.
+  - A sitting from an unseen day is still ~130 px off without a recenter, 50-55 with one (the
+    new one, held out). Pressing `o` stays necessary.
+  - Steep angles can be learned: on a 2026-12-27 run with only 9 images in training, 208-250 →
+    33-36 px without a recenter. Other runs of that session were in training, so this
+    isn't a test on a new day.
 - 2026-12-27 · Live 160x120 CNN on a new day, 10 moving-target runs at varied head angles:
   104 px median without a recenter, 56 with the last `o` recenter.
   - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):

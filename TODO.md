@@ -28,7 +28,7 @@ In order; details in the items below. Update this list at every milestone.
 ## CNN gaze model
 
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
-10,684 samples from 13 sittings (4,425 calibration, 6,259 moving-target), one person.
+13,672 samples from 14 sittings (4,470 calibration, 9,202 moving-target), one person.
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
@@ -39,12 +39,14 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       only scale the image, as on the eye cam (findings); then try 15-20 ms, minding blur.
 - [ ] In-app hint when fewer than three markers are in view during `f`: one run on
       2026-12-27 was 2% usable, and nothing said so
-- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on the
-      original 12 sittings: 45-52 px median, 36-39 after a simulated recenter (findings)
+- [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
+      0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
+      the 2026-12-27 session gained ~2,700 usable frames since the last pack.
+- [ ] Record a few steep-angle runs on another day and score them before retraining
 - [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
       more days of data fix it.
 - [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training
-      shifts (findings). Still ~86 down per 100 px after the 2026-12-27 retrain: try a 3-5 point
+      shifts (findings). Still ~88 down per 100 px after the last retrain: try a 3-5 point
       recenter that corrects stretch as well as offset, or less dropout
 
 ## Mouse clicks
