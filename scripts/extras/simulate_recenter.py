@@ -6,12 +6,18 @@ Reads the held-out predictions saved by train_gaze_cnn. In each session it takes
 point (a calibration fixation, or ~1 s of a moving-target run), uses the median error
 there as the offset, subtracts it from the rest of the session and scores only that
 rest. "Before" is scored on the same samples. Sessions with one target are skipped.
+Also in degrees, if the scene camera's lens calibration (scene_intrinsics.json) is there.
 """
 import argparse
-from typing import List
+import json
+import os
+from typing import List, Optional
 
+import cv2
 import numpy as np
 import pandas as pd
+
+from scripts.eyetracker.calibration.paths import scene_intrinsics_path
 
 FIXATION = 15           # samples saved per calibration fixation
 WINDOW = 10             # ~1 s of a moving-target run, packed at 10 samples/s
@@ -46,7 +52,17 @@ def dist(e: np.ndarray) -> np.ndarray:
     return np.linalg.norm(e, axis=1)
 
 
-def simulate(df: pd.DataFrame):
+def degrees_between(a: np.ndarray, b: np.ndarray, lens: dict) -> np.ndarray:
+    """Angle at the scene camera between two sets of scene image points."""
+    def rays(p):
+        xy = cv2.undistortPoints(p.reshape(-1, 1, 2).astype(float), np.array(lens["K"]),
+                                 np.array(lens["dist"])).reshape(-1, 2)
+        r = np.column_stack([xy, np.ones(len(xy))])
+        return r / np.linalg.norm(r, axis=1, keepdims=True)
+    return np.degrees(np.arccos(np.clip((rays(a) * rays(b)).sum(axis=1), -1, 1)))
+
+
+def simulate(df: pd.DataFrame, lens: Optional[dict] = None):
     """(per-sample errors with the middle point, per-session medians for every
     recenter point, per pair of sessions in a sitting the carried-over offset)."""
     samples, anypoint, carried = [], [], []
@@ -70,9 +86,16 @@ def simulate(df: pd.DataFrame):
                                  "after": np.median(after)})
                 if rank == 0:
                     best = dist(rest - np.median(rest, axis=0))
-                    samples.append(pd.DataFrame({
+                    table = pd.DataFrame({
                         **info, "model": m, "before": dist(rest), "after": after,
-                        "best": best}))
+                        "best": best})
+                    if lens is not None:
+                        truth = np.delete(s[["scene_x", "scene_y"]].to_numpy(),
+                                          points[k], axis=0)
+                        table["before_deg"] = degrees_between(truth + rest, truth, lens)
+                        table["after_deg"] = degrees_between(truth + rest - offset,
+                                                             truth, lens)
+                    samples.append(table)
                     offsets[name, m] = offset, s["time"].iloc[0], info["sitting"], rest
     for (name, m), (own, t1, sitting, e) in offsets.items():
         for (other, m0), (offset, t0, sitting0, _) in offsets.items():
@@ -104,11 +127,20 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("csv", help="held-out predictions from train_gaze_cnn")
     df = pd.read_csv(ap.parse_args().csv)
-    samples, anypoint, carried = simulate(df)
+    lens = None
+    if os.path.exists(scene_intrinsics_path()):
+        with open(scene_intrinsics_path()) as f:
+            lens = json.load(f)
+    samples, anypoint, carried = simulate(df, lens)
     print(f"{samples['session'].nunique()} of {df['session'].nunique()} sessions used. "
           "Error in scene px; best = the session's own median error removed.")
     across, down = movement(df)
     print(f"When gaze moves 100 px, the CNN's moves {across:.0f} across, {down:.0f} down.")
+    if lens is not None:
+        print("\nDegrees, over all samples:")
+        print(samples.groupby("model")[["before_deg", "after_deg"]].agg(
+            ["mean", "median", lambda e: e.quantile(0.9)])
+            .rename(columns={"<lambda_0>": "p90"}).round(2).to_string())
     for by in (None, "source", "sitting"):
         print(f"\n{'Overall' if by is None else 'By ' + by}:")
         print(summary(samples, by).to_string())

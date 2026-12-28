@@ -1,6 +1,17 @@
 # Eye Tracker
 
-A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A Python pipeline detects the pupil, calibrates a polynomial mapping from pupil pixels to scene-camera pixels, and renders the gaze locally (OpenCV).
+A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A small neural network (CNN) looks at the eye image and predicts where you're looking in the scene image, with no calibration beyond an optional one-point correction.
+
+## Results so far
+
+Angular error of the CNN on unseen sessions:
+
+| | Median | Mean |
+| --- | --- | --- |
+| With a one-point correction | **1.1°** | 1.3° |
+| No correction at all | **1.6°** | 1.9° |
+
+One person, at varied head angles and distances. [Details](docs/findings.md)
 
 ## Platforms
 
@@ -67,10 +78,6 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 | `space` | Pause |
 | `q` | Quit |
 
-For why `m` and `v` exist and how to read the accuracy numbers, see
-[`docs/calibration_coverage.md`](docs/calibration_coverage.md) and
-[`docs/multipose_calibration.md`](docs/multipose_calibration.md).
-
 ## Repo layout
 
 ```
@@ -81,7 +88,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     cameras/                # OpenCV camera sources + discovery
     pupil/                  # Pupil Labs detector + confidence/jump gates
     scene/                  # ArUco detection and screen→scene homography
-    gaze/                   # Polynomial mapper, trained CNN, 1€ smoother
+    gaze/                   # Gaze CNN, polynomial mapper, 1€ smoother
     calibration/            # State machine, sample collector, persistence
     recording.py            # Full-rate recorder (both cameras' original JPEGs + timestamps)
     gaze_dataset.py         # Training data for the gaze CNN
@@ -116,34 +123,6 @@ data/                       # Calibration sessions + recordings (gitignored)
 3d-files/                   # OpenSCAD camera mounts (see its README)
 requirements.txt            # Python deps (OpenCV, numpy, pupil-detectors)
 ```
-
-## Pipeline
-
-```mermaid
-graph TD
-    subgraph Hardware ["Head-mounted rig"]
-        EYE[IR eye camera] --> CAP[OpenCV capture]
-        SCN[Scene camera] --> CAP
-    end
-
-    subgraph Pipeline ["Python (scripts/eyetracker)"]
-        CAP --> PD[Pupil Labs 2D detector + pye3d]
-        PD --> GATE[Confidence + jump gates]
-        GATE --> POLY[Polynomial gaze mapper]
-        CAP --> ARUCO[ArUco screen-corner detection]
-        ARUCO -. calibration only .-> CAL[Calibration routine<br/>screen→scene homography]
-        CAL --> POLY
-        POLY --> SMOOTH[1€ smoother]
-        CAP --> CNN[Gaze CNN, if trained]
-        CNN --> SMOOTH
-    end
-
-    subgraph Output
-        SMOOTH -->|cv2 windows| CV[Display]
-    end
-```
-
-See [`docs/polynomial_gaze_mapping.md`](docs/polynomial_gaze_mapping.md) for the math behind the pupil→scene fit and why the homography only shows up during calibration.
 
 ## Code style
 
