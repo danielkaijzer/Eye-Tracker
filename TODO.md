@@ -33,6 +33,10 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
+- [ ] Try a higher scene cam gain: markers seen at a steep angle are nearly black at 10 ms
+      exposure, with the monitor and markers already at full brightness. Compare markers
+      found and corner fit at a few gains, straight on (glare) and at steep angles. Gain may
+      only scale the image, as on the eye cam (findings); then try 15-20 ms, minding blur.
 - [ ] In-app hint when fewer than three markers are in view during `f`: one run on
       2026-12-27 was 2% usable, and nothing said so
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on the
@@ -146,6 +150,9 @@ calibration code: see the 2026-09-23 entry in `docs/findings.md`.
 
 ## Housekeeping
 
+- [ ] Idea, low priority: dim each marker automatically when it glares in the scene image.
+      They are already at full brightness, so it can't help faint ones. The moving dot runs
+      in its own process and would need the levels sent to it.
 - [ ] Eye cam resets / drops off USB often (~25x on 2026-09-23, incl.
       `can't read configurations, error -71`), worse through passive USB
       extension cables. Try a powered hub near the headset / short or active
