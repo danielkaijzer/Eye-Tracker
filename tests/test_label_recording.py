@@ -8,8 +8,11 @@ from scripts.extras.label_recording import (
     OFF_TARGET_PX,
     _bracketed,
     _near,
+    add_missing_center,
     fit_error,
 )
+from scripts.eyetracker.config import ARUCO_MARKER_PX
+from scripts.eyetracker.scene.aruco_homography import ArucoHomography
 
 
 def test_near_pads_both_sides():
@@ -41,8 +44,31 @@ def test_fit_error_flags_looking_away():
     assert (err[usable & ~away] < 10).all()
 
 
+def test_missing_marker_is_placed_from_the_other_three():
+    mapper = ArucoHomography()
+    mapper.set_screen_size(1920, 1080)
+    # Any view of the screen, straight in the units the mapper solves in.
+    scale = 1 if not mapper._has_intrinsics else 1 / 1900
+    offset = np.array([300, 200]) if scale == 1 else np.array([-0.3, -0.2])
+    H = np.array([[0.6 * scale, 0.02 * scale, offset[0]],
+                  [0.01 * scale, 0.62 * scale, offset[1]], [2e-5, 3e-5, 1]])
+    h = ARUCO_MARKER_PX / 2
+    corners = {k: np.array([mapper.project_via_homography((x + dx, y + dy), H)
+                            for dx, dy in ((-h, -h), (h, -h), (h, h), (-h, h))])
+               for k, (x, y) in mapper.screen_anchor_points().items()}
+    want = mapper.project_via_homography(mapper.screen_anchor_points()[1], H)
+    three = {k: c for k, c in corners.items() if k != 1}
+    np.testing.assert_allclose(add_missing_center(three, mapper)[1], want, atol=0.1)
+
+    three[0] = three[0] + [[15, 0], [0, 0], [0, 0], [0, 0]]     # one bad corner
+    assert 1 not in add_missing_center(three, mapper)
+    del three[0]
+    assert set(add_missing_center(three, mapper)) == {2, 3}
+
+
 if __name__ == "__main__":
     test_near_pads_both_sides()
     test_bracketed_needs_markers_on_both_sides()
     test_fit_error_flags_looking_away()
+    test_missing_marker_is_placed_from_the_other_three()
     print("ok")

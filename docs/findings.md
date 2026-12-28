@@ -10,6 +10,18 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-27 · Live 160x120 CNN on a new day, 10 moving-target runs at varied head angles:
+  104 px median without a recenter, 56 with the last `o` recenter.
+  - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):
+    186-205 px, ~180 too high; 74-105 in the other 6 (-2 to 6°). Training sessions so far
+    reached 17°. All 4 also came late in the session, so the fit may play a part.
+  - Vertical angle doesn't explain the 2026-12-26 evening offset: those runs were at -1 to 7°.
+- 2026-12-27 · Three screen markers are enough to label a moving-target run. With one of four
+  hidden, the corners of the others place the screen within 1 px (99th percentile 5, max 6)
+  of the four-marker answer. Skip frames where a corner misses the fit by over 3 px: the
+  detector sometimes puts one ~15 px off, which costs 20-40 px. Two varied-angle runs went
+  from 0-4% usable to 84-91%. Two markers aren't enough (34 px at the 90th percentile).
+  → `extras/label_recording.py` (`add_missing_center`)
 - 2026-12-27 · **Decision:** train on 160x120 eye images again. Retrained with 11 new
   moving-target runs (10,684 samples, 13 sittings), 3 seeds each, median px on unseen
   sittings, before → after a simulated recenter:

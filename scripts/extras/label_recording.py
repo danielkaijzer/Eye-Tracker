@@ -5,11 +5,13 @@ dataset.Recording.labels). Nothing is deleted or changed: unusable frames stay,
 marked use=0 with the reason. Safe to rerun; it overwrites its own output.
 
 The dot's screen position (target.csv) is mapped into the scene image through
-the four ArUco markers, both interpolated to the eye frame's timestamp. Reasons,
-first match wins:
+the four ArUco markers, both interpolated to the eye frame's timestamp. One marker
+may be out of view: the corners of the other three say where it is. Reasons, first
+match wins:
     no_dot      before the dot started or after it ended
     pupil       pupil not found (blink), or within BLINK_PAD_S of that
-    markers     not all four markers seen in the scene frames around it
+    markers     fewer than three markers seen in the scene frames around it, or
+                three that don't agree
     jump        the eye hasn't settled yet after the dot jumped
     off_target  the eye was somewhere else: the pupil disagrees with a simple
                 pupil -> scene fit from other parts of the recording
@@ -27,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.eyetracker.calibration.paths import recordings_root
+from scripts.eyetracker.config import ARUCO_MARKER_PX
 from scripts.eyetracker.dataset import Recording, session_dirs
 from scripts.eyetracker.pupil.pupil_labs import make_detector_2d
 from scripts.eyetracker.scene.aruco_dict import detect_markers
@@ -36,6 +39,7 @@ MIN_CONFIDENCE = 0.6
 BLINK_PAD_S = 0.1           # half-closed lids around a blink shift the center
 MAX_MARKER_GAP_S = 0.07     # two scene frames
 JUMP_SETTLE_S = 0.5         # docs/findings.md
+MAX_CORNER_MISFIT_PX = 3    # drops frames with a badly placed marker corner
 OFF_TARGET_PX = 100         # ~3 degrees; the fit itself is good to ~0.5
 
 
@@ -53,8 +57,34 @@ def _detect_pupils(args) -> list:
     return out
 
 
+def add_missing_center(corners: dict, mapper: ArucoHomography) -> dict:
+    """Marker id -> center in the scene image, from id -> its four corners. If one of
+    the four markers is missing, its center is worked out from the others' corners,
+    unless those disagree."""
+    centers = {k: c.mean(axis=0) for k, c in corners.items()}
+    missing = [k for k in mapper.marker_ids if k not in corners]
+    if len(missing) != 1:
+        return centers
+    h = ARUCO_MARKER_PX / 2
+    square = np.array([[-h, -h], [h, -h], [h, h], [-h, h]])
+    anchors = mapper.screen_anchor_points()
+    seen = [k for k in mapper.marker_ids if k in corners]
+    screen = np.concatenate([square + anchors[k] for k in seen])
+    scene = np.concatenate([corners[k] for k in seen])
+    H, _ = cv2.findHomography(screen, mapper._pixel_to_hspace(scene))
+    if H is None:
+        return centers
+    fitted = [mapper.project_via_homography(p, H) for p in screen]
+    center = mapper.project_via_homography(anchors[missing[0]], H)
+    if center is None or None in fitted:
+        return centers
+    if np.linalg.norm(fitted - scene, axis=1).max() <= MAX_CORNER_MISFIT_PX:
+        centers[missing[0]] = np.array(center)
+    return centers
+
+
 def _detect_marker_centers(args) -> list:
-    session, frames, ids = args
+    session, frames, mapper = args
     cv2.setNumThreads(1)
     rec, out = Recording(session), []
     for i in frames:
@@ -63,9 +93,10 @@ def _detect_marker_centers(args) -> list:
         if img is not None:
             corners, got = detect_markers(img)
             if got is not None:
-                found = {int(k): c.reshape(4, 2).mean(axis=0)
-                         for c, k in zip(corners, got.ravel())}
-        out.append([found.get(k, (math.nan, math.nan)) for k in ids])
+                found = add_missing_center(
+                    {int(k): c.reshape(4, 2) for c, k in zip(corners, got.ravel())
+                     if k in mapper.marker_ids}, mapper)
+        out.append([found.get(k, (math.nan, math.nan)) for k in mapper.marker_ids])
     return out
 
 
@@ -125,7 +156,7 @@ def label(session: str, workers: int = 5) -> pd.DataFrame:
     with Pool(workers) as pool:
         eye = pool.map(_detect_pupils, [(session, c) for c in
                        np.array_split(np.arange(n_eye), 40)], chunksize=1)
-        marks = pool.map(_detect_marker_centers, [(session, c, ids) for c in
+        marks = pool.map(_detect_marker_centers, [(session, c, mapper) for c in
                          np.array_split(np.arange(n_scene), 40)], chunksize=1)
     pupil = np.array(sum(eye, []))
     marks = np.array(sum(marks, []), dtype=float)
@@ -135,7 +166,7 @@ def label(session: str, workers: int = 5) -> pd.DataFrame:
     scene_ts = rec.frames["scene"]["ts"].to_numpy()[seen]
     marks = marks[seen]
     if len(scene_ts) < 2:
-        raise SystemExit("the four markers were never all visible")
+        raise SystemExit("three or more markers were never visible")
     dot = rec.target
     dot_ts = dot["ts"].to_numpy()
     row = np.clip(np.searchsorted(dot_ts, ts, side="right") - 1, 0, len(dot) - 1)
