@@ -123,7 +123,7 @@ Moving-target recordings (key `f`, `phase: "moving_target"`) add:
 - `target.json`: random seed, screen size, `marker_centers` (screen px, by ArUco id)
   and the planned path.
 
-Both are missing if the run was stopped before the dot started moving.
+`target.csv` is missing if the run was stopped before the dot started moving.
 
 `python -m scripts.extras.label_recording [session]` then adds `gaze_labels.csv`, one
 row per eye frame: `scene_x`, `scene_y` (where the dot was, raw scene-cam px),

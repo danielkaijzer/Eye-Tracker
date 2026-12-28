@@ -265,14 +265,17 @@ class TkCalibrationOverlay(CalibrationOverlay):
     # ---- moving target (moving_target.py, in its own process) ----
 
     def draw_message(self, x: int, y: int, title: str, text: str) -> None:
-        """Markers, the bullseye at its start point, and two lines of text."""
+        """Markers, the bullseye at its start point, and two lines of text. The
+        camera preview, if on, covers the bullseye; the text moves clear of it."""
+        above, below = (220, 190) if self.preview_enabled else (120, 80)
         self._canvas.delete("all")
         self._draw_aruco_corners()
         self._draw_target(x, y)
-        self._canvas.create_text(x, y - 120, text=title, fill="white",
+        self._canvas.create_text(x, y - above, text=title, fill="white",
                                  anchor="s", font=self._font(20))
-        self._canvas.create_text(x, y + 80, text=text, fill="#ffd000",
+        self._canvas.create_text(x, y + below, text=text, fill="#ffd000",
                                  anchor="n", font=self._font(28))
+        self._draw_preview()
 
     def draw_moving_target(self, x: int, y: int) -> None:
         """Markers and bullseye only; move_target() then just shifts it."""
@@ -373,10 +376,12 @@ class TkCalibrationOverlay(CalibrationOverlay):
     # ---- internals ----
 
     def _font(self, size: int) -> Tuple[str, int]:
-        """Courier at `size`, kept loaded by a hidden Label. Tk frees a font
+        """A font at `size` points, kept loaded by a hidden Label. Conda's Tk can
+        only scale a few old X fonts (Courier, Helvetica stay tiny), and the X
+        server may report a wrong DPI, so ask for pixels (negative). Tk frees a font
         when its last user goes away, so without this render()'s delete("all")
         forces a reload every frame (~175 ms/frame on the Jetson)."""
-        font = ("Courier", size)
+        font = ("bitstream charter", -round(size * 4 / 3))
         if size not in self._font_holders:
             self._font_holders[size] = tk.Label(self._root, font=font)
         return font

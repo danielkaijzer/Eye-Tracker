@@ -19,6 +19,13 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
     in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
     Other runs in that position were in training, so this isn't a test on a new day.
+- 2026-12-27 · The retrained CNN live, 3 runs later the same evening: 35-42 px median without
+  a recenter, against 88-262 for the previous model on the same frames. Training included
+  that evening's earlier runs, so this isn't a test on a new day.
+- 2026-12-27 · In the 3 runs that evening with 0-21% usable frames, the top markers were often
+  cut off by the edge of the scene image; at steep angles the bottom ones were also faint.
+  Waiting for all four markers held one start back 102 s; the labeling's own check would
+  have started it after 41 s. → `app.py` (`_send_target_status`)
 - 2026-12-27 · Live 160x120 CNN on a new day, 10 moving-target runs at varied head angles:
   104 px median without a recenter, 56 with the last `o` recenter.
   - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):
@@ -35,13 +42,13 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   refinement and, if needed, contrast enhancement find most of them: one run went from 71 to
   1,956 usable frames. On frames dimmed to 7-25%, it placed the screen in 92-100%, within
   0.4-1.2 px (median; max 8) of the full-brightness answer. ~130 ms per hard frame, so
-  offline only. → `extras/label_recording.py` (`find_markers`)
+  live it only runs a few times a second, before `f` starts. → `scene/marker_search.py`
 - 2026-12-27 · Three screen markers are enough to label a moving-target run. With one of four
   hidden, the corners of the others place the screen within 1 px (99th percentile 5, max 6)
   of the four-marker answer. Skip frames where a corner misses the fit by over 3 px: the
   detector sometimes puts one ~15 px off, which costs 20-40 px. Two varied-angle runs went
   from 0-4% usable to 84-91%. Two markers aren't enough (34 px at the 90th percentile).
-  → `extras/label_recording.py` (`marker_centers`)
+  → `scene/marker_search.py` (`marker_centers`)
 - 2026-12-27 · **Decision:** train on 160x120 eye images again. Retrained with 11 new
   moving-target runs (10,684 samples, 13 sittings), 3 seeds each, median px on unseen
   sittings, before → after a simulated recenter:

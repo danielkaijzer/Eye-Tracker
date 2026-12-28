@@ -5,14 +5,16 @@ Runs standalone: python -m tests.test_label_recording (from the repo root).
 import cv2
 import numpy as np
 
+from scripts.eyetracker.scene.marker_search import (
+    find_markers,
+    marker_centers,
+    sensitive_detector,
+)
 from scripts.extras.label_recording import (
     OFF_TARGET_PX,
     _bracketed,
     _near,
-    find_markers,
     fit_error,
-    marker_centers,
-    _sensitive_detector,
 )
 from scripts.eyetracker.config import ARUCO_MARKER_PX
 from scripts.eyetracker.scene.aruco_dict import detect_markers, get_aruco_dict
@@ -94,7 +96,7 @@ def test_finds_faint_markers():
         faint = marker // (32 if k in (2, 3) else 2)    # white at 7 of 255, or 127
         img = np.maximum(img, cv2.warpPerspective(faint, M, (1920, 1080)))
     assert len(detect_markers(img)[1]) == 2
-    _assert_centers(find_markers(img, mapper, _sensitive_detector()), want, 1.5)
+    _assert_centers(find_markers(img, mapper, sensitive_detector()), want, 1.5)
 
 
 if __name__ == "__main__":

@@ -170,6 +170,10 @@ class ArucoHomography(TargetMapper):
         self.last_marker_count = len(self.last_found_ids)
         return self.last_marker_count
 
+    def cached_detections(self):
+        """(corners, ids) from the last process_frame() call; None, None if nothing."""
+        return self._cached_corners, self._cached_ids
+
     def draw_cached_detections(self, frame_bgr: np.ndarray) -> None:
         """Outline the markers found by the last process_frame() call onto
         frame_bgr in place (pass the same frame the cache came from) — used

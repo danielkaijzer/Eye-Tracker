@@ -40,10 +40,19 @@ from scripts.eyetracker.config import (
 from scripts.eyetracker.recording import StreamRecorder
 from scripts.eyetracker.corner_markers import NONE_FOUND, corners_out_of_view
 from scripts.eyetracker.scene.aruco_dict import detect_markers
+from scripts.eyetracker.moving_target import preview_line
 from scripts.eyetracker.scene.aruco_homography import ArucoHomography
+from scripts.eyetracker.scene.marker_search import (
+    by_id,
+    find_markers,
+    marker_centers,
+    sensitive_detector,
+)
 
 
 _GATE_LOG_THROTTLE_S = 1.0
+_TARGET_CHECK_S = 0.25      # faint-marker search + previews, before the dot starts
+_CORNER_NAMES = ("top left", "top right", "bottom right", "bottom left")
 
 # A live USB eye cam occasionally drops a frame (read() returns None) without
 # being gone for good — the eye module's bridge is flaky. Tolerate a burst of
@@ -117,7 +126,7 @@ class App:
         self._last_gate_log_ts: float = 0.0
         self.recorder: Optional[StreamRecorder] = None    # set while recording
         # Moving-target process, while one runs, and how many of its scene
-        # frames had all four markers / a pupil (needed to label them).
+        # frames had enough markers / a pupil (needed to label them).
         self._target_proc: Optional[subprocess.Popen] = None
         # Corner-marker process, during a plain ('w') recording.
         self._markers_proc: Optional[subprocess.Popen] = None
@@ -128,6 +137,10 @@ class App:
         self._target_frames = 0
         self._target_frames_ok = 0
         self._target_pupil_ok = 0
+        self._target_waiting = False        # until the dot starts
+        self._target_checked_ts = 0.0
+        self._target_faint_ok = False       # last faint-marker search
+        self._sensitive_detector = sensitive_detector()
 
     # ---- entry point --------------------------------------------------------
 
@@ -569,22 +582,51 @@ class App:
         if self.recorder is None:
             return
         self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
+        self._target_waiting, self._target_faint_ok = True, False
         self._target_proc = self._marker_process("moving_target")
 
     def _send_target_status(self) -> None:
-        """Tell the dot's process whether this frame is usable."""
-        markers = self.target_mapper.last_marker_count
+        """Tell the dot's process whether this frame can be labeled and, until
+        the dot starts, what the cameras see."""
+        folder, lines = self.recorder.session_dir, []
+        if self._target_waiting:
+            try:
+                with open(os.path.join(folder, "target.json")) as f:
+                    screen = json.load(f)["screen"]
+            except (OSError, ValueError):
+                return          # the process is still starting
+            self.target_mapper.set_screen_size(screen["width"], screen["height"])
+            if os.path.exists(os.path.join(folder, "target.csv")):
+                self._target_waiting = False
+                # Count only the run itself, not the wait.
+                self._target_frames = self._target_frames_ok = self._target_pupil_ok = 0
+        found = by_id(*self.target_mapper.cached_detections(), self.target_mapper)
+        markers_ok = len(found) == 4 or bool(marker_centers(found, self.target_mapper))
+        now = time.monotonic()
+        if self._target_waiting and now - self._target_checked_ts >= _TARGET_CHECK_S:
+            self._target_checked_ts = now
+            self._target_faint_ok = markers_ok or bool(find_markers(
+                cv2.cvtColor(self.last_scene_frame, cv2.COLOR_BGR2GRAY),
+                self.target_mapper, self._sensitive_detector))
+            for name, image in (("scene", self._annotated_scene_preview()),
+                                ("eye", self._eye_preview())):
+                if image is not None:
+                    lines.append(preview_line(name, image))
+        if self._target_waiting:
+            markers_ok = markers_ok or self._target_faint_ok
         self._target_frames += 1
-        self._target_frames_ok += markers == 4
+        self._target_frames_ok += markers_ok
         self._target_pupil_ok += self.last_pupil_center is not None
         if self.last_pupil_center is None:
             status = "pupil not detected"
-        elif markers < 4:
-            status = f"scene camera sees {markers} of 4 markers"
+        elif not markers_ok:
+            missing = [name for i, name in zip(self.target_mapper.marker_ids, _CORNER_NAMES)
+                       if i not in found]
+            status = "can't see marker " + ", ".join(missing) + " (needs any 3)"
         else:
             status = "ok"
         try:
-            self._target_proc.stdin.write(status + "\n")
+            self._target_proc.stdin.write("".join(lines) + status + "\n")
         except OSError:
             pass    # it just exited; the loop notices on its next pass
 
@@ -593,7 +635,7 @@ class App:
         code = self._end_process(proc)
         n = max(self._target_frames, 1)
         print(f"[target] {'finished' if code == 0 else 'stopped early'}; pupil "
-              f"found in {100 * self._target_pupil_ok / n:.0f}% and all 4 markers "
+              f"found in {100 * self._target_pupil_ok / n:.0f}% and enough markers "
               f"in {100 * self._target_frames_ok / n:.0f}% of checked frames")
 
     def _stop_recording(self) -> None:
