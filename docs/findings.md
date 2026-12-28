@@ -25,7 +25,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
     other runs of that evening, so there was little offset to remove. 90th percentile 69 → 74.
   - A single click is a bad recenter: the first ones of two 12-25 recordings were 260 and 440 px
     off, the eyes being elsewhere. Hence three clicks and a median.
-  - *Unverified live.* → `gaze/click_recenter.py`
+  - Also ran live on the rig the same day. → `gaze/click_recenter.py`
 - 2026-12-28 · **`f` recenters by itself**, on the dot's first second, while it rests at the
   center. Replayed on the 23 new-day runs of 12-27 and 12-28 through the App's code, scored
   after that second with a model that predates them: mean of run medians 120 → 59 px, where

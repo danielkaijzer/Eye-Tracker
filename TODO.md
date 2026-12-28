@@ -50,8 +50,8 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
       shifts (findings). ~94 down per 100 px on the 2026-12-28 runs: less dropout might help
 - [ ] Keep the recenter fresh: an `o` over a minute old is much worse than one from the run
       itself, and more points barely help on a new day (findings). `f` recenters on its
-      first second, and clicks do it during `w` recordings. Check the clicks on the rig, then
-      on a new day with clicks all over the screen: so far only shown at its center.
+      first second, and clicks do it during `w` recordings. Measure the clicks
+      on a new day, all over the screen: so far only shown at its center.
 - [ ] Find out why the CNN's error swings ~35 px within one 2 s `o`; eyelid opening is a guess.
 
 ## Capture architecture
