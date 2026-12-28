@@ -19,8 +19,8 @@ import datetime
 import json
 import os
 import time
-from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Optional, Tuple
 
 import cv2
 import numpy as np
@@ -63,8 +63,6 @@ class CalibrationSnapshot:
     aruco_screen_centers: np.ndarray  # (4, 2) or (0, 2) if no ArUco context
     scene_size: Optional[Tuple[int, int]]
     screen_size: Optional[Tuple[int, int]]
-    # labels.csv fixation ids replaced by a pass-2 recapture (not in the fit).
-    superseded_fixation_ids: List[int] = field(default_factory=list)
     # Per-camera capture settings, {"eye"|"scene": {...}}: exposure and what
     # eye_frame_ts / scene_frame_ts are. Merged into eye_cam / scene_cam.
     camera_info: Optional[dict] = None
@@ -164,11 +162,9 @@ def write_session_metadata(session_dir: str,
     (eye intrinsics, extrinsics, subject id, kappa, versions) are written as
     null placeholders — the extrinsics jig and richer capture fill them later.
 
-    `phase` distinguishes a normal "calibration" session from a held-out
-    "validation" capture (collected identically but never fitted). A validation
-    session has no fit, so `report` is None and the `fit` field is null; its
-    labels.csv is still the same ground-truth format, so `dataset.py` reads it
-    like any other session — measure_gaze_accuracy uses it as held-out data."""
+    `phase` is "calibration", or "recenter" for a one-point recenter: that has
+    no fit, so `report` is None and the `fit` field is null; its labels.csv is
+    the same format."""
     sw, sh = snapshot.scene_size if snapshot.scene_size else (None, None)
     pw, ph = snapshot.screen_size if snapshot.screen_size else (None, None)
     eye_w, eye_h = EYE_CAM_RESOLUTION
@@ -206,7 +202,6 @@ def write_session_metadata(session_dir: str,
             "cross_px": CALIB_TARGET_CROSS_PX,
             "center_diameter_px": 2 * CALIB_TARGET_CENTER_RADIUS_PX,
         },
-        "superseded_fixation_ids": list(snapshot.superseded_fixation_ids),
         "rig_calibration_id": None,
         "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
         "extrinsics": None,

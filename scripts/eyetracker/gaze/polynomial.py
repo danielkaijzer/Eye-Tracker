@@ -5,7 +5,9 @@ degree 3 (10 coeffs: degree-2 + [x^3, y^3, x^2 y, x y^2]).
 
 Two independent least-squares fits — one for scene_x, one for scene_y.
 LOO error = leave-one-out reprojection error in scene-cam pixels;
-per-point LOO errors are returned for two-pass recapture logic.
+per-point LOO errors are returned for extras/measure_gaze_accuracy.py.
+The App calibrates at degree 2; degree 3 is for sessions recorded with the
+removed detailed and multi-pose calibrations.
 
 Possible optimization, not needed at current grid sizes: the hat-matrix identity
 (LOO residual = ordinary residual / (1 − hᵢᵢ)) avoids the per-point refits. A

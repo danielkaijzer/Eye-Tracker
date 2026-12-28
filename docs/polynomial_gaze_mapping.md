@@ -25,7 +25,7 @@ scene_y = b₀ + b₁·px + b₂·py + b₃·px² + b₄·py² + b₅·px·py
 
 Two completely independent fits — one for `x`, one for `y`. 12 unknowns total (6 per axis).
 
-This doc walks through degree 2, which quick calibration (`c`) uses. Detailed (`d`) and multi-pose (`m`) calibration use degree 3 (10 terms per axis, cubic terms added); the same reasoning applies with 10 in place of 6.
+This doc walks through degree 2, which calibration (`c`) uses. The mapper also supports degree 3 (10 terms per axis, cubic terms added), which sessions from the removed detailed and multi-pose calibrations used; the same reasoning applies with 10 in place of 6.
 
 ### 6 coefficients vs. 9 calibration points
 

@@ -20,7 +20,6 @@ class FitReport:
     loo_avg_err: float    # leave-one-out reprojection error, mean (px)
     loo_max_err: float    # leave-one-out reprojection error, max (px)
     # Per-point LOO errors in capture order, same length as the input arrays.
-    # Used by the two-pass recapture path to identify worst fixations.
     per_point_errs: Optional[np.ndarray] = None
 
 

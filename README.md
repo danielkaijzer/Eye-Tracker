@@ -51,10 +51,7 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 
 | Key | Action |
 | --- | --- |
-| `c` | Quick calibration (3×3 grid, degree-2 polynomial). During calibration: capture the current point, or start the next pose |
-| `d` | Detailed calibration (5×4 grid, degree-3 polynomial, with worst-point recapture) |
-| `m` | Multi-pose calibration (one grid per head pose, aggregated into one fit — widens field-of-view coverage; press `c` to start each pose) |
-| `v` | Validation capture (collect-only; writes a held-out session tagged `phase: validation` for accuracy measurement, leaves the live calibration untouched) |
+| `c` | Polynomial calibration (3×3 grid, degree 2). Optional: the CNN works without it. During calibration: capture the current point |
 | `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to correct the CNN and the current calibration, if there is one. Redo it every session. Not saved; `l` undoes it |
 | `w` | Start / stop a full-rate recording: every frame from both cameras and every mouse click, with timestamps, to `data/recordings/`. Shows small click-through markers in the screen corners (Linux) |
 | `f` | Follow a moving dot for ~30 s while recording (press space to start, once the pupil and any 3 markers are seen; `p` shows the cameras while it waits, `Esc` stops) |
@@ -66,10 +63,6 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 | `e`, `,` / `.` | Eye exposure: settle again, darker / brighter (not during calibration) |
 | `space` | Pause |
 | `q` | Quit |
-
-For why `m` and `v` exist and how to read the accuracy numbers, see
-[`docs/calibration_coverage.md`](docs/calibration_coverage.md) and
-[`docs/multipose_calibration.md`](docs/multipose_calibration.md).
 
 ## Repo layout
 
@@ -98,13 +91,11 @@ scripts/extras/             # Standalone utilities
     generate_charuco_board.py       # Screen board PNG for the above; printable jig boards (PDF)
     charuco_boards.py               # Board specs shared by the generator and calibration scripts
     label_recording.py              # Gaze labels + unusable-frame flags for moving-target recordings
-    measure_gaze_accuracy.py        # Accuracy binned by eccentricity; held-out validation sessions
+    measure_gaze_accuracy.py        # Polynomial accuracy binned by eccentricity
 
 docs/                       # Implementation notes, citations, architecture
     findings.md                     # What we've measured, decided, or learned (dated)
     polynomial_gaze_mapping.md      # How the pupil→scene fit works end-to-end
-    calibration_coverage.md         # The coverage problem + eccentricity validation tooling
-    multipose_calibration.md        # Multi-pose calibration: widening FOV coverage
     training.md                     # Packing the data and training the gaze CNN
     uvc_exposure_cheatsheet.md      # macOS uvc-util camera controls from the terminal
     data_collection.md              # Fields the data-collection pipeline captures

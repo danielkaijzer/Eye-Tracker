@@ -160,49 +160,6 @@ CALIB_QUICK_COLS = 3
 CALIB_QUICK_MARGIN = 220
 CALIB_QUICK_DEGREE = 2
 
-# Detailed cal: 5x4 grid (20 pts) degree-3 polynomial (10 coeffs, so 2x
-# overdetermined). Smaller margin pushes targets closer to the edges
-# (where the polynomial bends hardest); 2-pass recapture trims outliers.
-# Margin must clear the ArUco quiet zone + active-target halo (~30px):
-# 140 quiet zone + 30 halo + 10 slack = 180.
-CALIB_DETAILED_ROWS = 4
-CALIB_DETAILED_COLS = 5
-CALIB_DETAILED_MARGIN = 180
-CALIB_DETAILED_DEGREE = 3
-CALIB_DETAILED_RECAPTURE_WORST = 5
-
-# Multi-pose cal ('m'): run a grid at several head orientations in ONE session
-# (without removing the headset) so the eye sweeps a wider range than a head-on
-# screen allows, extending pupil/scene coverage toward the full oculomotor
-# range. Each pose is captured static; the user repositions only between poses.
-# CALIB_POSES grids x CALIB_MULTIPOSE_(ROWS*COLS) points feed a single fit, so
-# keep the grid modest. Recapture is disabled in multi-pose (pose-ambiguous).
-# 3 = head-on + left + right (horizontal coverage), which is most of the gain
-# for a much shorter session. Bump toward 5 to add the down/up poses (vertical
-# coverage) at the cost of more user effort; CALIB_POSE_GUIDANCE supports up to
-# 5 before falling back to a generic prompt.
-CALIB_POSES = 3
-CALIB_MULTIPOSE_ROWS = 3
-CALIB_MULTIPOSE_COLS = 4
-CALIB_MULTIPOSE_MARGIN = 180
-CALIB_MULTIPOSE_DEGREE = 3
-# Guidance shown per 1-based pose. Poses beyond this list fall back to a
-# generic prompt (see CalibrationRoutine.next_pose_guidance).
-CALIB_POSE_GUIDANCE = (
-    "look head-on — face the screen squarely",
-    "turn your head LEFT, keep looking at the screen",
-    "turn your head RIGHT, keep looking at the screen",
-    "tilt your head DOWN (chin down), keep looking at the screen",
-    "tilt your head UP (chin up), keep looking at the screen",
-)
-
-# Validation capture ('v'): runs the detailed grid but fits nothing and leaves
-# the live calibration untouched — it saves a session tagged phase="validation"
-# whose held-out (pupil, scene-label) pairs measure_gaze_accuracy.py reads via
-# --val. Run it at a steep head angle to probe accuracy outside the calibrated
-# region.
-CALIB_VALIDATION_DEGREE = 3
-
 
 # ---- Moving target ('f') -----------------------------------------------------
 # A dot to follow during a full-rate recording (moving_target.py): glides

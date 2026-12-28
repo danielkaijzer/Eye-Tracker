@@ -1,11 +1,9 @@
 """Regression guard: fixation ids must be unique within a calibration session.
 
-current_idx restarts at 0 for each multi-pose grid and for the pass-2
-recapture subset. It used to double as labels.csv `fixation_id` and the image
-filename, so later poses / recaptures reused ids 0..k and overwrote earlier
-images (found on session_20260923_175740). These tests drive the routine end
-to end with a fake ArUco mapper (identity homography: scene == screen coords)
-and check ids, filenames, and snapshot alignment.
+Ids name the images, so reusing one overwrites them (found on
+session_20260923_175740). These tests drive the routine end to end with a fake
+ArUco mapper (identity homography: scene == screen coords) and check ids,
+filenames, and snapshot alignment.
 
 Runs standalone: python -m tests.test_fixation_ids (from the repo root).
 """
@@ -39,12 +37,12 @@ class _FakeTargetMapper:
 
 def _pupil_for(target, rng):
     """Smooth screen->pupil map plus a fixed per-fixation offset, so the fit
-    has nonzero LOO residuals (and pass 2 has 'worst' points to redo)."""
+    has nonzero LOO residuals."""
     tx, ty = target
     return np.array([300 - tx / 12, 200 + ty / 15]) + rng.normal(0, 3, 2)
 
 
-def _run(routine, rng, skip_first=False):
+def _run(routine, rng, skip_first=False, abort_first=False):
     snapshots = []
     clock = [1000.0]   # fake monotonic frame timestamps (s)
     with tempfile.TemporaryDirectory() as tmp:
@@ -60,10 +58,12 @@ def _run(routine, rng, skip_first=False):
             frame = np.zeros((4, 4, 3), np.uint8)
             if skip_first:
                 routine.skip()
+            if abort_first:     # retried below, on the same point
+                routine.begin_capture()
+                routine.tick(pupil_center=np.zeros(2), eye_frame=frame,
+                             scene_frame=frame, confidence=1.0)
+                routine.abort_capture()
             while routine.is_active:
-                if routine._awaiting_pose:
-                    routine.begin_next_pose()
-                    continue
                 pupil = _pupil_for(routine.targets[routine.current_idx], rng)
                 routine.begin_capture()
                 while routine.is_collecting:
@@ -77,7 +77,7 @@ def _run(routine, rng, skip_first=False):
     return rows, images, snapshots[-1]
 
 
-def _routine(rows, cols, degree, recapture=0, poses=1):
+def _routine(rows, cols, degree):
     return CalibrationRoutine(
         pattern=GridPattern(rows=rows, cols=cols, margin=180),
         collector=SampleCollector(samples=5, inliers=4, pupil_std_thresh=12.0,
@@ -85,8 +85,6 @@ def _routine(rows, cols, degree, recapture=0, poses=1):
         target_mapper=_FakeTargetMapper(),
         mapper=PolynomialGazeMapper(degree=degree),
         mapper_degree=degree,
-        recapture_worst_n=recapture,
-        num_poses=poses,
     )
 
 
@@ -109,21 +107,13 @@ def _check_snapshot_aligned(snap):
     np.testing.assert_allclose(snap.scene_points, snap.screen_points, atol=1e-6)
 
 
-def test_recapture_gets_new_fixation_ids():
+def test_skipped_and_retried_points_keep_ids_unique():
     rng = np.random.default_rng(0)
-    rows, images, snap = _run(_routine(4, 5, degree=3, recapture=5), rng)
-    _check_unique(rows, images, n_fixations=25)          # 20 pass-1 + 5 recaptures
-    assert len(snap.superseded_fixation_ids) == 5
-    assert all(0 <= i < 20 for i in snap.superseded_fixation_ids)
-    assert len(snap.pupil_vectors) == 20
-    _check_snapshot_aligned(snap)
-
-
-def test_recapture_with_skip_redoes_the_right_targets():
-    rng = np.random.default_rng(1)
-    rows, images, snap = _run(_routine(4, 5, degree=3, recapture=5), rng, skip_first=True)
-    _check_unique(rows, images, n_fixations=24)          # 19 pass-1 + 5 recaptures
-    assert len(snap.pupil_vectors) == 19
+    rows, images, snap = _run(_routine(3, 3, degree=2), rng,
+                              skip_first=True, abort_first=True)
+    _check_unique(rows, images, n_fixations=8)
+    assert {int(r["fixation_id"]) for r in rows} == set(range(1, 9))   # 0 was aborted
+    assert len(snap.pupil_vectors) == 8
     _check_snapshot_aligned(snap)
 
 
@@ -136,17 +126,7 @@ def test_frame_timestamps_logged():
     np.testing.assert_allclose(eye - scene, 0.02, atol=1e-6)   # paired per row
 
 
-def test_multipose_fixation_ids_span_poses():
-    rng = np.random.default_rng(2)
-    rows, images, snap = _run(_routine(3, 4, degree=2, poses=3), rng)
-    _check_unique(rows, images, n_fixations=36)          # 3 poses x 12 points
-    assert snap.superseded_fixation_ids == []
-    _check_snapshot_aligned(snap)
-
-
 if __name__ == "__main__":
-    test_recapture_gets_new_fixation_ids()
-    test_recapture_with_skip_redoes_the_right_targets()
+    test_skipped_and_retried_points_keep_ids_unique()
     test_frame_timestamps_logged()
-    test_multipose_fixation_ids_span_poses()
     print("ok")

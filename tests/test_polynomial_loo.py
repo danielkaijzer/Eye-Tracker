@@ -2,8 +2,8 @@
 
 LOO has silently regressed to a `np.zeros(n)` stub twice during degree-2/3
 refactors. The fit itself stayed correct, so live tracking worked — the
-breakage only showed up in the quality machinery (recapture targeting, the
-high-error warning, and measure_gaze_accuracy, which reports the
+breakage only showed up in the quality machinery (the high-error
+warning and measure_gaze_accuracy, which reports the
 eccentricity-binned LOO table). These asserts fail loudly if the refit loop
 ever disappears again.
 

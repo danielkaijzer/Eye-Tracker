@@ -134,10 +134,6 @@ class TkCalibrationOverlay(CalibrationOverlay):
             return
         canvas.delete("all")
 
-        if getattr(routine, "awaiting_pose", False):
-            self._render_pose_break(routine)
-            return
-
         active_idx = routine.current_idx
 
         for i, pt in enumerate(routine.targets):
@@ -163,9 +159,6 @@ class TkCalibrationOverlay(CalibrationOverlay):
         self._draw_aruco_corners()
 
         status = f"Point {active_idx + 1}/{routine.total_points}"
-        if getattr(routine, "num_poses", 1) > 1:
-            status = (f"Pose {routine.current_pose}/{routine.num_poses}  "
-                      + status)
         if routine.is_collecting:
             status += (f" - collecting "
                        f"[{routine.collecting_sample_count}/{CALIB_SAMPLES}] "
@@ -178,31 +171,6 @@ class TkCalibrationOverlay(CalibrationOverlay):
         if routine.notice:
             canvas.create_text(self.screen_width // 2, 80, text=routine.notice,
                                fill="#ffb000", anchor="n", font=self._font(16))
-
-        self._draw_bottom_hud()
-        self._draw_preview()
-
-    def _render_pose_break(self, routine) -> None:
-        """Between-pose screen: keep the ArUco corners up (so the user can
-        check marker visibility while repositioning) and show the next-pose
-        instruction."""
-        canvas = self._canvas
-        self._draw_aruco_corners()
-        cx = self.screen_width // 2
-        cy = self.screen_height // 2
-        canvas.create_text(
-            cx, cy - 40,
-            text=f"Pose {routine.current_pose}/{routine.num_poses} done",
-            fill="white", anchor="s", font=self._font(28))
-        canvas.create_text(
-            cx, cy,
-            text=f"Next: {routine.next_pose_guidance()}",
-            fill="#ffd000", anchor="center", font=self._font(22),
-            width=int(self.screen_width * 0.7))
-        canvas.create_text(
-            cx, cy + 70,
-            text="Reposition, then press 'c' to continue ('q' to quit)",
-            fill="white", anchor="n", font=self._font(18))
 
         self._draw_bottom_hud()
         self._draw_preview()
