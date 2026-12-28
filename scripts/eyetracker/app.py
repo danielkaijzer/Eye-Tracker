@@ -21,6 +21,7 @@ from scripts.eyetracker.cameras.base import CameraSource
 from scripts.eyetracker.cameras.utils import crop_to_aspect_ratio
 from scripts.eyetracker.display.base import CalibrationOverlay, Display
 from scripts.eyetracker.gaze.base import GazeMapper
+from scripts.eyetracker.gaze.click_recenter import ClickRecenter
 from scripts.eyetracker.gaze.recenter import recenter_gaze
 from scripts.eyetracker.gaze.smoothing import OneEuroSmoother
 from scripts.eyetracker.pupil.base import PupilDetector
@@ -102,6 +103,7 @@ class App:
         # the polynomial and needs no calibration.
         self.cnn = cnn
         self.cnn_smoother = cnn_smoother
+        self.click_recenter = None if cnn is None else ClickRecenter(cnn, target_mapper)
 
         # Per-frame mutable state, all owned by the App instance.
         self.last_pupil_center: Optional[np.ndarray] = None
@@ -243,6 +245,8 @@ class App:
                     cnn_xy = None
                     if self.cnn is not None and not self.routine.is_active:
                         cnn_xy = self._predict_cnn_scene_xy()
+                        if self._markers_proc is not None:
+                            self._recenter_from_clicks()
                     self.display.show_scene(ext_frame, gaze_xy, cnn_xy)
 
             if self.routine.is_collecting:
@@ -403,6 +407,8 @@ class App:
         if self.last_pupil_center is None or self.scene_cam is None:
             return None
         u, v = self.cnn.predict(self.last_eye_gray)
+        if self._markers_proc is not None:
+            self.click_recenter.add_gaze(self.last_eye_ts, (u, v))
         return self._clip_to_scene(self.cnn_smoother.add(
             (u * self.scene_cam.width, v * self.scene_cam.height)))
 
@@ -442,6 +448,8 @@ class App:
                 self._start_recording()
                 self._markers_checks = self._markers_checks_ok = 0
                 self._markers_layout = None
+                if self.click_recenter is not None:
+                    self.click_recenter.clear()
                 self._show_corner_markers()
             else:
                 self._stop_recording()
@@ -549,6 +557,10 @@ class App:
                 (NONE_FOUND if out is None else " ".join(out)) + "\n")
         except OSError:
             pass    # it exited (its message is on the terminal)
+
+    def _recenter_from_clicks(self) -> None:
+        self.click_recenter.add_frame(self.last_scene_ts, self.last_scene_frame)
+        self.click_recenter.add_clicks(self.recorder.new_clicks(), self._markers_layout)
 
     def _hide_corner_markers(self) -> None:
         if self._markers_proc is not None:
@@ -756,6 +768,8 @@ class App:
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
         self._hide_corner_markers()     # they'd cover the calibration's own
+        if self.click_recenter is not None:
+            self.click_recenter.clear()     # an 'o' is newer than earlier clicks
         self.routine = routine
         sw, sh = self.overlay.open()
         self.target_mapper.set_screen_size(sw, sh)
