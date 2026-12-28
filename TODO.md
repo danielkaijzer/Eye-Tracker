@@ -17,9 +17,10 @@ In order; details in the items below. Update this list at every milestone.
 1. Collect 30 s moving-target runs on many different days: 2-4 per session, re-seating the
    headset before each one, `o` first
 2. Score the live CNN on each new session before retraining (CNN gaze model)
-3. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
-4. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
-5. Record the rig calibration in session `metadata.json`, then polish data collection
+3. Recenter on 3-5 points instead of one (CNN gaze model)
+4. Redo the flash test (now 120 fps eye, 10 ms scene exposure)
+5. Print and paste the jig boards; run eye intrinsics + extrinsics (Accuracy)
+6. Record the rig calibration in session `metadata.json`, then polish data collection
 
 ## Linux port
 
@@ -28,7 +29,8 @@ In order; details in the items below. Update this list at every milestone.
 ## CNN gaze model
 
 Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
-14,894 samples from 16 sittings, one person.
+17,299 samples from 18 sittings, one person. The live model hasn't trained on the last 2,405
+(2026-12-28).
 
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
@@ -46,8 +48,11 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Some sittings are 100+ px off without a recenter (0, 5 and 12). Find out why, or whether
       more days of data fix it.
 - [ ] Predictions are squeezed toward the middle, mostly vertically; not from the training
-      shifts (findings). Still ~88 down per 100 px after the last retrain: try a 3-5 point
-      recenter that corrects stretch as well as offset, or less dropout
+      shifts (findings). ~94 down per 100 px on the 2026-12-28 runs: less dropout might help
+- [ ] Recenter on 3-5 points instead of one: a single `o` can be off enough to make things
+      worse (4 of 7 runs on 2026-12-28, findings). Could correct stretch as well as offset.
+      Try it on recorded sessions first. Also find out why the CNN's error swings ~35 px
+      within one 2 s `o`; eyelid opening is a guess.
 
 ## Capture architecture
 
