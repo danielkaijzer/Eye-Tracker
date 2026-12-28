@@ -20,7 +20,7 @@ pip uninstall -y opencv-python                  # pupil-detectors pulls it in; i
 pip install --force-reinstall --no-deps opencv-contrib-python==4.13.0.92
 ```
 
-Your user must be in the `video` group to open `/dev/video*`. Cameras are opened through V4L2 with MJPG. The scene cam is picked by its USB id (`SCENE_UVC_ID` in `config.py`) because each UVC camera shows up as two `/dev/video` nodes. Exposure hotkeys go through `v4l2-ctl`. When launching over SSH, target the attached monitor with `DISPLAY=:0`. The calibration monitor runs at 100 Hz; on the Jetson that mode is persisted in `~/.config/monitors.xml`.
+Your user must be in the `video` group to open `/dev/video*`. Cameras are opened through V4L2 with MJPG. Both cameras are found by their USB ids (`EYE_UVC_ID` and `SCENE_UVC_ID` in `config.py`) because each UVC camera shows up as two `/dev/video` nodes. Exposure hotkeys go through `v4l2-ctl`. When launching over SSH, target the attached monitor with `DISPLAY=:0`. The calibration monitor runs at 100 Hz; on the Jetson that mode is persisted in `~/.config/monitors.xml`.
 
 **macOS** (demo mode):
 
@@ -44,6 +44,8 @@ Optional: scene-cam exposure hotkeys need the `uvc-util` binary (build steps in 
 DISPLAY=:0 python -m scripts.eyetracker         # Linux, in the `et` env (DISPLAY only needed over SSH)
 python -m scripts.eyetracker                    # macOS demo
 ```
+
+On Linux the app finds both cameras itself and starts right away. If one is missing or several match, it says why and asks which one is the eye camera. Add `--pick-camera` to choose the eye camera yourself, or to replay a recorded eye video. macOS always asks.
 
 ### In-app controls (eye tracker window)
 

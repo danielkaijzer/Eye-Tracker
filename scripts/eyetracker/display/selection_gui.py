@@ -1,4 +1,5 @@
-"""Initial Tk dialog: pick a camera index or browse to a video file.
+"""Tk dialog to pick the eye camera or browse to a video file. Shown when the
+cameras can't be identified automatically, or on request (--pick-camera).
 
 Returns a small (kind, value) tuple so the caller can dispatch to either
 the live-camera or video-file code path without leaking Tk widgets across
@@ -20,7 +21,8 @@ class SelectionGui:
     def __init__(self, title: str = "Pupil-only Eye Tracker"):
         self.title = title
 
-    def pick(self, cameras: List[int]) -> SelectionResult:
+    def pick(self, cameras: List[int], note: str = "") -> SelectionResult:
+        """`note`: why the user is being asked, shown above the choices."""
         result_holder: list = [None]
 
         root = tk.Tk()
@@ -31,7 +33,9 @@ class SelectionGui:
         root.attributes("-topmost", False)
 
         tk.Label(root, text=self.title, font=("Arial", 12, "bold")).pack(pady=10)
-        tk.Label(root, text="Select Camera:").pack(pady=5)
+        if note:
+            tk.Label(root, text=note, wraplength=400).pack(padx=10)
+        tk.Label(root, text="Select Eye Camera:").pack(pady=5)
 
         var = tk.StringVar()
         var.set(str(cameras[0]) if cameras else "No cameras found")

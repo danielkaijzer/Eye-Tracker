@@ -57,6 +57,12 @@ def list_capture_devices() -> List[Tuple[int, Optional[str], str]]:
     return sorted(devices)
 
 
+def usb_serial(index: int) -> Optional[str]:
+    """USB serial number of the camera behind /dev/video<index>, if it has one."""
+    interface = os.path.realpath(os.path.join(_SYSFS, f"video{index}", "device"))
+    return _read(os.path.join(os.path.dirname(interface), "serial"))
+
+
 def index_for_usb_id(usb_id: str, exclude: Optional[int] = None) -> Optional[int]:
     """First capture-node index whose USB vendor:product matches `usb_id`."""
     want = usb_id.lower()
