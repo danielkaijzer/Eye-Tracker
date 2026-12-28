@@ -7,7 +7,7 @@ median, checks both pupil-pixel and scene-pixel inlier std-dev against
 thresholds, and returns either an Accept (with median pupil + median scene
 labels) or a Reject (with a human-readable reason)."""
 from dataclasses import dataclass
-from typing import Tuple, Union
+from typing import Union
 
 import numpy as np
 

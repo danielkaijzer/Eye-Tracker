@@ -90,12 +90,14 @@ writes; only `gain` had any effect.)
 
 ## In-app hotkeys
 
-The app drives the **scene cam's** `exposure-time-abs` live (the eye cam is not
-driven from the app — use the terminal commands above for it):
+The app sets `exposure-time-abs` live on both cameras. The eye cam is settled once at
+startup, then held (→ `docs/timestamping.md`):
 
 | Key | Action |
 |---|---|
-| `[` / `]` | darker / brighter — **fine** step (~10 units) |
-| `{` / `}` | darker / brighter — **coarse** step (~500 units) |
+| `[` / `]` | scene cam darker / brighter — **fine** step (~10 units) |
+| `{` / `}` | scene cam darker / brighter — **coarse** step (~500 units) |
+| `,` / `.` | eye cam darker / brighter (0.5 ms; not during calibration) |
+| `e` | eye cam: settle again |
 
 On-screen readout shows e.g. `scene:exp 400`.

@@ -63,6 +63,7 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 | `s` / `Esc` | During calibration: skip the current point / abort its capture and retry |
 | `p`, `-` / `=` | During calibration: camera preview, marker brightness |
 | `[` / `]`, `{` / `}` | Scene exposure darker / brighter, fine / coarse |
+| `e`, `,` / `.` | Eye exposure: settle again, darker / brighter (not during calibration) |
 | `space` | Pause |
 | `q` | Quit |
 
@@ -102,7 +103,6 @@ scripts/extras/             # Standalone utilities
 docs/                       # Implementation notes, citations, architecture
     findings.md                     # What we've measured, decided, or learned (dated)
     polynomial_gaze_mapping.md      # How the pupil→scene fit works end-to-end
-    loo_error_notes.md              # Leave-one-out error: what it measures, past regression
     calibration_coverage.md         # The coverage problem + eccentricity validation tooling
     multipose_calibration.md        # Multi-pose calibration: widening FOV coverage
     training.md                     # Packing the data and training the gaze CNN
@@ -110,6 +110,7 @@ docs/                       # Implementation notes, citations, architecture
     data_collection.md              # Fields the data-collection pipeline captures
     dataset_format.md               # On-disk format for sessions + calibration artifacts
     timestamping.md                 # Camera-clock frame timestamps (Linux) + eye/scene offset
+    click_timing.md                 # Mouse clicks: platform and clock-sync notes
     citations/                      # references.bib + references.tex
 
 data/                       # Calibration sessions + recordings (gitignored)
