@@ -4,14 +4,14 @@ A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted ri
 
 ## Results so far
 
-Angular error of the CNN after a one-point correction:
+Angular error of the CNN on unseen sessions:
 
-| Tested on | Median | Mean |
+| | Median | Mean |
 | --- | --- | --- |
-| Unseen sessions | **1.1°** | 1.3° |
-| Unseen day, steep head angles included | **1.8°** | 2.4° |
+| With a one-point correction | **1.1°** | 1.3° |
+| No correction at all | **1.6°** | 1.9° |
 
-One person, at varied head angles and distances. [Details](docs/findings.md)
+One person, at varied head angles and distances. Next: improving on this with sessions from more days. [Details](docs/findings.md)
 
 ## Platforms
 
