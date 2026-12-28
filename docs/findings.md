@@ -43,6 +43,18 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   1,956 usable frames. On frames dimmed to 7-25%, it placed the screen in 92-100%, within
   0.4-1.2 px (median; max 8) of the full-brightness answer. ~130 ms per hard frame, so
   live it only runs a few times a second, before `f` starts. → `scene/marker_search.py`
+- 2026-12-27 · For markers seen at a steep angle, a longer scene exposure beats more gain.
+  Standing, head still, 16 frames per setting; share of frames where the screen could be
+  placed, and markers (of 4) the normal detector found:
+
+  | Screen tilt | 10 ms, gain 64 (default) | 10 ms, gain 128 (max) | 20 ms, gain 64 |
+  |---|---|---|---|
+  | 29° | 100%, 2.0 | 100%, 3.1 | 100%, 4.0 |
+  | 32° | 88%, 2.0 | 100%, 2.7 | 100%, 3.0 |
+  | 40° | 0%, 1.0 | 63%, 1.3 | 100%, 2.0 |
+
+  Seen straight on, 20 ms doesn't glare (brightest marker ~225 of 255); gain 128 nearly
+  clips. Not tested with the head moving: 33 ms lost markers to blur (2026-12-25).
 - 2026-12-27 · Three screen markers are enough to label a moving-target run. With one of four
   hidden, the corners of the others place the screen within 1 px (99th percentile 5, max 6)
   of the four-marker answer. Skip frames where a corner misses the fit by over 3 px: the
