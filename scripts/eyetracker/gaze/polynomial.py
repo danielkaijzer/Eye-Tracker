@@ -143,18 +143,3 @@ class PolynomialGazeMapper(GazeMapper):
             "poly_coeffs_y": self.coeffs_y,
             "poly_degree": self.degree,
         }
-
-    def load_state_dict(self, state: dict) -> None:
-        cx = np.asarray(state["poly_coeffs_x"])
-        cy = np.asarray(state["poly_coeffs_y"])
-        degree = state.get("poly_degree")
-        if degree is None:
-            degree = next((d for d, k in _FEATURE_COUNT.items() if k == len(cx)), None)
-            if degree is None:
-                raise ValueError(
-                    f"Cannot infer polynomial degree from {len(cx)} coefficients."
-                )
-        self.degree = int(degree)
-        self.pupil_offset = np.zeros(2)
-        self.coeffs_x = cx
-        self.coeffs_y = cy

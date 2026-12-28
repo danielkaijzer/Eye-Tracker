@@ -16,9 +16,6 @@ from typing import Optional
 import cv2
 import numpy as np
 
-from scripts.eyetracker.calibration.persistence import (
-    load_calibration as load_calibration_state,
-)
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
 from scripts.eyetracker.cameras.base import CameraSource
 from scripts.eyetracker.cameras.utils import crop_to_aspect_ratio
@@ -162,7 +159,7 @@ class App:
               "'o' = one-point recenter, "
               "'w' = start / stop full-rate recording, "
               "'f' = follow a moving dot while recording, "
-              "'l' = load calibration, 'r' = reset pupil 3D model, "
+              "'r' = reset pupil 3D model, "
               "'q' = quit, space = pause")
         print("Scene exposure: '[' / ']' = darker / brighter (fine), "
               "'{' / '}' = darker / brighter (coarse) — also works during "
@@ -416,8 +413,6 @@ class App:
             return False
         if raw == ord(' '):
             self.display.wait_for_pause()
-        elif key == 'l':
-            self._handle_load()
         elif key == 'c':
             if not self.routine.is_active:
                 self._start_calibration(self.quick_routine)
@@ -428,8 +423,7 @@ class App:
                 if self.mapper.is_fitted() or self.cnn is not None:
                     self._start_calibration(self.recenter_routine)
                 else:
-                    print("Nothing to recenter — calibrate ('c') or load "
-                          "('l') first.")
+                    print("Nothing to recenter — calibrate ('c') first.")
         elif key == 'f' or (key == '\x1b' and self._target_proc is not None):
             if self._target_proc is None:
                 self._start_moving_target()
@@ -705,13 +699,6 @@ class App:
             if state is not None:
                 parts.append(f"scene:{state}")
         return "  ".join(parts)
-
-    def _handle_load(self) -> None:
-        load_calibration_state(self.mapper)
-        self.smoother.reset()
-        if self.cnn is not None:        # 'l' undoes a recenter
-            self.cnn.offset = np.zeros(2)
-            self.cnn_smoother.reset()
 
     def _start_calibration(self, routine: CalibrationRoutine) -> None:
         self._hide_corner_markers()     # they'd cover the calibration's own

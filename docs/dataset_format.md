@@ -20,7 +20,7 @@ data/recordings/             # full-rate recordings (key 'w'); may be a symlink
     eye.mjpeg, scene.mjpeg   # original camera JPEGs, back to back
     eye_frames.csv, scene_frames.csv   # one row per frame
 scripts/eyetracker/
-  calibration.json           # live polynomial model restored at runtime
+  calibration.json           # latest polynomial fit
   scene_intrinsics.json      # scene-cam intrinsics (K, dist)
   eye_intrinsics.json        # eye-cam intrinsics, in the app's cropped 640x480 frames
 rig_calibrations/
@@ -29,8 +29,8 @@ rig_calibrations/
 
 ## Artifacts
 
-### `calibration.json` — the live model
-Just what the runtime needs to restore the mapper. Raw samples are **not** stored
+### `calibration.json` — the latest polynomial fit
+Written after each `c`; the app doesn't read it back. Raw samples are **not** stored
 here; they live in the source session's `labels.csv` (named via `source_session`).
 
 ```json

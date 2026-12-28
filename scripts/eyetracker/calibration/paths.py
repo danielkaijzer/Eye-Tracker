@@ -1,6 +1,6 @@
 """Filesystem locations for calibration artifacts.
 
-The live mapper model lives in `calibration.json` at the package root, next to
+The latest polynomial fit is saved to `calibration.json` at the package root, next to
 the camera intrinsics (`scene_intrinsics.json`, `eye_intrinsics.json`). Per-session data — eye/scene
 frames, `labels.csv`, and `metadata.json` — lives under
 `<repo>/data/calibration/session_<timestamp>/`. Camera-rig calibrations produced
@@ -14,7 +14,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(_PACKAGE_DIR))
 
 
 def calibration_path() -> str:
-    """The live polynomial model restored at runtime."""
+    """The latest polynomial fit."""
     return os.path.join(_PACKAGE_DIR, "calibration.json")
 
 

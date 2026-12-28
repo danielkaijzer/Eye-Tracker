@@ -38,18 +38,14 @@ class GazeMapper(ABC):
         """Adjust the current fit so `pupil_xy` maps to `scene_xy`, e.g. after
         the headset slipped. Returns the pupil shift applied (px), or None if
         unsupported or no shift works; the fit is then unchanged. Dropped by
-        the next fit() / load_state_dict()."""
+        the next fit()."""
         return None
 
     @abstractmethod
     def is_fitted(self) -> bool:
-        """True iff fit() has been called or load_state_dict() restored coefficients."""
+        """True iff fit() has succeeded."""
 
     @abstractmethod
     def state_dict(self) -> dict:
         """Serialize fit state (e.g. coefficients) to a plain dict.
         Persistence layer turns this into npz / json / whatever."""
-
-    @abstractmethod
-    def load_state_dict(self, state: dict) -> None:
-        """Restore fit state from a dict produced by state_dict()."""

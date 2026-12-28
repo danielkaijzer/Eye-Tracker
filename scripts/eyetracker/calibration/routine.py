@@ -378,8 +378,7 @@ class CalibrationRoutine:
 
     def _recenter(self, n: int) -> None:
         """Finish a one-point recenter: adjust the live fit (if there is one)
-        and the CNN, in memory. calibration.json keeps the original, so 'l'
-        undoes this."""
+        and the CNN, in memory only: calibration.json keeps the original."""
         if n < 1:
             print("No point captured — nothing adjusted.")
             return
@@ -403,8 +402,7 @@ class CalibrationRoutine:
             return
         moved = math.dist(before, self.captured_scene[0])
         print(f"Polynomial recentered: gaze was off by {moved:.0f}px here "
-              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px). "
-              "'l' restores the saved calibration.")
+              f"(pupil shift {shift[0]:+.1f}, {shift[1]:+.1f}px).")
 
     def _min_fit_points(self) -> int:
         if isinstance(self.mapper, PolynomialGazeMapper):

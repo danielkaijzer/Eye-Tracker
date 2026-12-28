@@ -41,13 +41,13 @@ def test_recenter_undoes_a_pupil_shift_everywhere():
         np.testing.assert_allclose(
             mapper.recenter(slipped[4], mapper._map(pupil[4])), -SLIP, atol=1e-3)
     assert _max_err(mapper, slipped, scene) < base + 0.1
-    mapper.load_state_dict(mapper.state_dict())      # reload = original fit
+    mapper.fit(pupil, scene)                 # a new fit drops the shift
     assert _max_err(mapper, pupil, scene) < base + 0.1
 
 
 def test_unreachable_target_leaves_fit_unchanged():
     mapper = PolynomialGazeMapper(degree=2)
-    mapper.load_state_dict({"poly_coeffs_x": np.zeros(6), "poly_coeffs_y": np.zeros(6)})
+    mapper.coeffs_x = mapper.coeffs_y = np.zeros(6)
     assert mapper.recenter((100.0, 100.0), (500.0, 500.0)) is None
     assert mapper.predict((100.0, 100.0)) == (0.0, 0.0)
 

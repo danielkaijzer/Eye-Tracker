@@ -13,6 +13,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 - 2026-12-28 · **Decision:** removed the detailed (`d`), multi-pose (`m`) and validation
   (`v`) calibrations. The CNN with the `o` recenter works well enough that the polynomial
   is rarely used; `c` stays for now. Their old sessions still load and still train the CNN.
+  The `l` key (load the last saved calibration) went too, for the same
+  reason. It also undid a recenter; now press `o` again, or restart.
 - 2026-12-27 · Retrained with the varied-angle runs (13,672 samples, 14 sittings, 160x120, 3
   seeds): better again. Median px on the 13 earlier sittings, each unseen in its turn: 65-70 →
   59-62, 39-40 → 36-37 after a simulated recenter (90th percentile 96-104 → 77-82). After

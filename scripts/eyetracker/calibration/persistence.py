@@ -2,8 +2,8 @@
 
 Three on-disk artifacts, each in the format that fits its job:
 
-- `calibration.json` — the live polynomial model restored at runtime. Just the
-  coefficients + the few fields the runtime needs. Human-readable, no pickle.
+- `calibration.json` — the latest polynomial fit: the coefficients and where they
+  came from. The App only writes it. Human-readable, no pickle.
 - `session_<ts>/metadata.json` — the per-session dataset record: camera
   intrinsics/extrinsics, hardware/subject provenance, sizes, aruco config, and a
   fit summary. Self-contained so a session is interpretable in isolation.
@@ -68,13 +68,6 @@ class CalibrationSnapshot:
     camera_info: Optional[dict] = None
 
 
-@dataclass
-class LoadedCalibration:
-    age_hrs: float
-    scene_size: Optional[Tuple[int, int]]
-    screen_size: Optional[Tuple[int, int]]
-
-
 def _to_list(arr) -> Optional[list]:
     """numpy array (or None) -> JSON-serializable nested list (or None)."""
     if arr is None:
@@ -84,7 +77,7 @@ def _to_list(arr) -> Optional[list]:
 
 def save_calibration(snapshot: CalibrationSnapshot, mapper: GazeMapper,
                      source_session: Optional[str] = None) -> None:
-    """Write the live model to `calibration.json`. `source_session` names the
+    """Write the latest fit to `calibration.json`. `source_session` names the
     session dir whose labels.csv holds the samples this fit came from."""
     state = mapper.state_dict()
     data = {
@@ -104,36 +97,6 @@ def save_calibration(snapshot: CalibrationSnapshot, mapper: GazeMapper,
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
     print(f"  Calibration model saved to {path}")
-
-
-def load_calibration(mapper: GazeMapper) -> Optional[LoadedCalibration]:
-    """Restore mapper coefficients from `calibration.json` and return session
-    metadata. Returns None if nothing is saved or if the file's coord_space
-    does not match this build (we never want to mix screen/scene fits)."""
-    path = calibration_path()
-    if not os.path.exists(path):
-        print("No saved calibration found.")
-        return None
-    with open(path) as f:
-        data = json.load(f)
-    if data.get("coord_space") != "scene":
-        print("  ERROR: saved calibration is not in scene-cam coord space. "
-              "Recalibrate with 'c'.")
-        return None
-    model = data["model"]
-    mapper.load_state_dict({
-        "poly_coeffs_x": np.asarray(model["coeffs_x"]),
-        "poly_coeffs_y": np.asarray(model["coeffs_y"]),
-        "poly_degree": model.get("degree"),
-    })
-    scene_size = tuple(data["scene_size"]) if data.get("scene_size") else None
-    screen_size = tuple(data["screen_size"]) if data.get("screen_size") else None
-    age_hrs = (time.time() - float(data["timestamp"])) / 3600
-    print(f"Calibration loaded (age: {age_hrs:.1f}h, scene={scene_size}).")
-    if age_hrs > 24:
-        print("  WARNING: Calibration is >24h old. Consider recalibrating.")
-    return LoadedCalibration(age_hrs=age_hrs, scene_size=scene_size,
-                             screen_size=screen_size)
 
 
 def scene_intrinsics_snapshot() -> Optional[dict]:
