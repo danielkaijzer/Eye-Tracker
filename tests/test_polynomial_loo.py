@@ -1,11 +1,11 @@
 """Regression guard for the polynomial mapper's leave-one-out (LOO) error.
 
 LOO has silently regressed to a `np.zeros(n)` stub twice during degree-2/3
-refactors (see docs/loo_error_notes.md). The fit itself stayed correct, so live
-tracking worked — the breakage only showed up in the quality machinery
-(recapture targeting, the high-error warning, and measure_gaze_accuracy, which
-reports the eccentricity-binned LOO table). These asserts fail loudly if the
-refit loop ever disappears again.
+refactors. The fit itself stayed correct, so live tracking worked — the
+breakage only showed up in the quality machinery (recapture targeting, the
+high-error warning, and measure_gaze_accuracy, which reports the
+eccentricity-binned LOO table). These asserts fail loudly if the refit loop
+ever disappears again.
 
 No pytest dependency: this uses plain asserts and runs standalone with
     python -m tests.test_polynomial_loo

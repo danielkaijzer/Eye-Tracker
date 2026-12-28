@@ -43,17 +43,8 @@ EYE_CAM_FPS = 120
 # don't transfer to the other.
 EYE_CAM_FLIP_VERTICAL = False
 
-# The eye camera's exposure isn't driven from the app yet; it runs on the
-# camera's auto exposure. (An older eye cam couldn't disable AE over UVC.) The
-# current Arducam OV9281 can, verified on Linux 2026-09-23: manual
-# exposure_time_absolute 5-99 (0.5-9.9 ms at 100 fps) scales the image as
-# expected. In auto mode it does NOT report the exposure it picked (the control
-# keeps the last manual value), so the real exposure can't be logged. Pin it
-# (manual) if exposure-dependent timing matters; see docs/timestamping.md.
-# Gain/exposure from the terminal: docs/uvc_exposure_cheatsheet.md
-# (id 0x0c45:0x6366, a Sonix bridge id shared by other cams).
-# On Linux the app finds the eye cam by this USB id; the serial decides if
-# several connected cameras share it.
+# On Linux the app finds the eye cam by this USB id (a Sonix bridge's, shared by
+# other cams); the serial decides if several connected cameras share it.
 EYE_UVC_ID = "0x0c45:0x6366"
 EYE_USB_SERIAL = "UC762"
 

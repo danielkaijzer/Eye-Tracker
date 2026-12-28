@@ -9,7 +9,8 @@ per-point LOO errors are returned for two-pass recapture logic.
 
 Possible optimization, not needed at current grid sizes: the hat-matrix identity
 (LOO residual = ordinary residual / (1 − hᵢᵢ)) avoids the per-point refits. A
-half-finished attempt once zeroed every LOO error; see docs/loo_error_notes.md.
+half-finished attempt once zeroed every LOO error; tests/test_polynomial_loo.py
+guards against that.
 """
 import math
 from typing import Optional

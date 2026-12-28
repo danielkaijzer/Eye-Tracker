@@ -22,13 +22,13 @@ See also the 2026-09 Linux decision in `docs/findings.md` (Timing and sync).
 
 ## Direction
 
-1. Finish and merge `timestamping` (PR #39) on Linux first.
-2. Longer term, support two setups:
-   - **Linux-only:** the Jetson does everything (cameras, stimulus, mouse).
-   - **Hybrid:** the Jetson owns the cameras and records with hardware
-     timestamps; a Mac is the front end/viewer over a cable (USB-C Ethernet).
-     WiFi only for setup, never for timing. This revisits the 2026-09-24
-     "no streaming to another machine" decision, so it needs the sync below.
+Linux timestamping came first and is merged (PR #39). Longer term, support two setups:
+
+- **Linux-only:** the Jetson does everything (cameras, stimulus, mouse).
+- **Hybrid:** the Jetson owns the cameras and records with hardware
+  timestamps; a Mac is the front end/viewer over a cable (USB-C Ethernet).
+  WiFi only for setup, never for timing. This revisits the 2026-09-24
+  "no streaming to another machine" decision, so it needs the sync below.
 
 ## Hybrid sync options (Mac ↔ Jetson)
 
@@ -48,8 +48,8 @@ See also the 2026-09 Linux decision in `docs/findings.md` (Timing and sync).
   jitter. Bluetooth is worse.
 - Use a wired 1000 Hz mouse for research runs (≤1 ms).
 - Options that put the click on the Jetson's clock directly: plug the mouse into
-  the Jetson (evdev events, see `TODO.md`), or wire the mouse switch to a Jetson
-  GPIO.
+  the Jetson (`clicks.py` logs clicks through X11), or wire the mouse switch to
+  a Jetson GPIO.
 
 ## Display lag
 

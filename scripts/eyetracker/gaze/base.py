@@ -4,7 +4,7 @@ Today's only implementation is `PolynomialGazeMapper` (2nd or 3rd degree bivaria
 polynomial). Future candidates: thin-plate spline, weighted least-squares.
 """
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import numpy as np
