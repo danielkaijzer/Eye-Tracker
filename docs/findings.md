@@ -19,10 +19,27 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
     in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
     Other runs in that position were in training, so this isn't a test on a new day.
+- 2026-12-28 · **Decision:** don't rotate training images at random. With ±4° (160x120, 3 seeds
+  each, same 14,894 samples and folds, 16 sittings) a 2° turn of the eye image moves the gaze
+  15-17 px instead of 61-76, but sittings not trained on get worse; median px, before → after
+  a simulated recenter:
+
+  | | No rotation | ±4° |
+  |---|---|---|
+  | All 16 sittings | 53-55 → 37-38 | 56-60 → 43 |
+  | Sittings 0-12 | 55-58 → 34-36 | 58-64 → 40-42 |
+
+  - Counting sittings equally, rotation costs 5 px after a recenter (95% interval 2 to 9);
+    worse in 12 of 16. The turn of the picture seems to carry something useful.
+  - A turned camera is mostly a constant offset, which `o` removes, so nothing is lost.
+  - Sittings 13-15 are the same evening in different folds, so their scores flatter.
+  - The code is in git history (`train-rotation`, `--rotate`).
 - 2026-12-27 · The eye camera's mount is slightly loose, and the eye image moves within a
   session: 0-49 px and up to ~3° of rotation between that day's runs, at the same gaze
   point. Two level runs 3 hours apart matched within 2 px; a standing run a minute after
   the second was 40 px and ~2° off. Loose mount and slipping headset look the same here.
+  - The rotation is estimated by aligning eye images, so it includes the headset rolling on
+    the face and skin moving. The mount's own share is unmeasured, and probably under 2°.
   - Nudging real eye images by hand: a 10 px shift moves the CNN's gaze 14-20 px, 20 px
     20-29, 40 px 34-43. A 2° rotation moves it 67-72 px and 5° ~160, almost all of it a
     constant offset, which a recenter removes. Training varies the shift, not the rotation.

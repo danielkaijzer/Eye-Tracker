@@ -15,6 +15,25 @@ When a new version replaces one of these, delete the old file: git history keeps
 mounts (eye v1-v8, scene v1, the original Fusion STEP files) are in `3d-files/archive/` at
 commit `38ce09d`.
 
+## Glasses: known limits
+
+What to remember about the current glasses until they're replaced:
+
+- **The eye camera can twist.** Its clamp is as tight as it gets, but the glasses' bottom
+  rod is rounded (~3 x 5 mm, [MEASUREMENTS.md](MEASUREMENTS.md)), so a touch can still turn
+  the camera slightly. The scene camera is stable.
+- **The headset slips.** It isn't strapped tight, so it slides when looking down for a while.
+- Together, the eye image moved up to ~49 px and ~3° between runs on one day
+  (`docs/findings.md`). In the eye image the two look alike.
+- **When recording:** don't touch the eye camera during a run. Press `o` after touching it,
+  after looking down for long, or when the gaze dot is off.
+- **Before changing the glasses or a mount:** run the jig calibration on the old setup. It
+  can't be measured afterwards. Repeat it a few times, nudging the camera in between, to see
+  how much the camera-to-camera angle varies.
+- **Cheap fixes to try:** a thin rubber or heat-shrink sleeve on the rod under the clamp, a
+  line drawn across clamp and rod to show when it has turned, and a sports strap.
+- **Proper fix:** 3D-printed glasses with a flat, keyed rod that the clamp can't turn on.
+
 ## Calibration jig
 
 The eye↔scene extrinsics jig isn't 3D printed. It's three stainless steel sheets held at
