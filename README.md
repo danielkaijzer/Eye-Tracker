@@ -1,6 +1,6 @@
 # Eye Tracker
 
-A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A small neural network (CNN) looks at the eye image and predicts where you're looking in the scene image, with no calibration beyond an optional one-point correction. A classic pupil-to-gaze polynomial, calibrated on screen, runs next to it for comparison.
+A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A small neural network (CNN) looks at the eye image and predicts where you're looking in the scene image, with no calibration beyond an optional one-point correction.
 
 ## Results so far
 
@@ -11,7 +11,7 @@ Angular error of the CNN on unseen sessions:
 | With a one-point correction | **1.1°** | 1.3° |
 | No correction at all | **1.6°** | 1.9° |
 
-One person, at varied head angles and distances. Next: improving on this with sessions from more days. [Details](docs/findings.md)
+One person, at varied head angles and distances. [Details](docs/findings.md)
 
 ## Platforms
 
