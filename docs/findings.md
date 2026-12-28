@@ -10,6 +10,27 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-28 · **A 3-5 point recenter wouldn't help much on a new day; a fresh one matters more.**
+  Simulated on recorded sessions the model hadn't trained on. Mean of session medians, px;
+  "carried" = applied to later sessions within 5 min. Stretch = offset plus a damped stretch
+  per axis:
+
+  | | None | 1 point | 3 points | 5 points | 5 + stretch |
+  |---|---|---|---|---|---|
+  | 12-28 (new day), same session | 57 | 32 | 28 | 28 | 29 |
+  | 12-28 (new day), carried | 64 | 47 | 45 | 46 | 49 |
+  | 12-27 (new day), same session | 148 | 62 | 61 | 60 | 56 |
+  | 12-27 (new day), carried | 152 | 87 | 93 | 89 | 87 |
+  | Held-out sittings 0-15, same session | 68 | 43 | 41 | 38 | 32 |
+  | Held-out sittings 0-15, carried | 64 | 51 | 48 | 46 | 41 |
+
+  - Stretch only pays off clearly on the held-out sittings. Undamped, it made about 4 in 10
+    carried cases on 12-28 worse than no recenter.
+  - Real `o` presses, 21 new-day runs: up to 1 min old, as good as recentering on the run's own
+    first 1.5 s (48 vs 45 px, 8 runs); older, much worse (76 vs 52, 13 runs). Three of those
+    13 share the bad `o` of 12:36:23.
+  - Applying half of `o`'s offset is safer when the model is already close (12-28: 59 → 51) and
+    worse when it's far off (12-27: 69 → 99).
 - 2026-12-28 · **The live CNN on a new day**, before any of it was in training (model trained on
   14,894 samples; 7 moving-target runs and one `c`, 2,255 samples, one seed). Median error 1.6°
   without a recenter (90th percentile 2.8°), against 3.9° for the earlier model on its new day;

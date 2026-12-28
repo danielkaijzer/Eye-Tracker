@@ -4,8 +4,9 @@
 - This repo is public: keep local folder paths and personal details out of commits, PRs and docs.
 - Pull before starting work, since I use several machines.
 - Use your judgment on committing and pushing to feature branches once a change is complete and verified; ask if unsure.
-- Always ask before pushing to `main`, force-pushing, rewriting pushed history, or deleting branches. Merging PRs is mine.
-- After pushing a new feature branch, open its PR with `gh pr create` (concise title, description of what changed and why, how it was verified). As the branch grows, update the description with `gh pr edit`. Never merge.
+- Always ask before pushing to `main`, force-pushing, rewriting pushed history, or deleting branches.
+- Merging PRs: ask me whether you can merge, rather than asking me to do it. Merge only after I say yes to that PR, once CI passes. Sometimes I'll merge it myself.
+- After pushing a new feature branch, open its PR with `gh pr create` (concise title, description of what changed and why, how it was verified). As the branch grows, update the description with `gh pr edit`.
 - **Never add attribution to commits or PRs**: no `Co-Authored-By: Claude` trailer and no "Generated with Claude Code" line. I direct the work, so it's credited to me.
 
 ## Working with me
