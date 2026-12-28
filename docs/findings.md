@@ -10,6 +10,26 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Gaze model and calibration
 
+- 2026-12-28 · **The live CNN on a new day**, before any of it was in training (model trained on
+  14,894 samples; 7 moving-target runs and one `c`, 2,255 samples, one seed). Median error 1.6°
+  without a recenter (90th percentile 2.8°), against 3.9° for the earlier model on its new day;
+  the days differ too, so not all of that is the model.
+
+  | Median px | No `o` | Last real `o` | Simulated, same session |
+  |---|---|---|---|
+  | 12:36, 12:38 | 33, 33 | 56, 55 | 26, 24 |
+  | 12:39, 12:40 | 73, 62 | 103, 92 | 45, 33 |
+  | 12:41, 12:42 | 95, 56 | 38, 46 | 43, 27 |
+  | 12:49 | 51 | 23 | 23 |
+  | `c`, 13:29 | 32 | 49 (37 min old) | 30 |
+  | All, degrees | 1.6 | 1.6 | 0.9 |
+
+  - One bad `o` can cost more than it gains. The four runs it hurt share the `o` of 12:36:23;
+    with the one 30 s earlier they score 30, 24, 71 and 59.
+  - That `o`'s label and pupil were right. The CNN's own error swung ~35 px vertically within
+    the 2 s capture (also in the `o` before it), and was -25 px where the run 12 s later had
+    about +25. Cause unknown; the eye was open wider than in the one run frame compared.
+  - Predictions move 82-98 down per 100 px in the runs (median 94), 98-104 across.
 - 2026-12-28 · **Decision:** removed the detailed (`d`), multi-pose (`m`) and validation
   (`v`) calibrations. The CNN with the `o` recenter works well enough that the polynomial
   is rarely used; `c` stays for now. Their old sessions still load and still train the CNN.
