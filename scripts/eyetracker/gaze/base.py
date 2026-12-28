@@ -44,8 +44,3 @@ class GazeMapper(ABC):
     @abstractmethod
     def is_fitted(self) -> bool:
         """True iff fit() has succeeded."""
-
-    @abstractmethod
-    def state_dict(self) -> dict:
-        """Serialize fit state (e.g. coefficients) to a plain dict.
-        Persistence layer turns this into npz / json / whatever."""

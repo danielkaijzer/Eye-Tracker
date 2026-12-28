@@ -1,4 +1,4 @@
-"""One-point recenter: shifts the live fit, never refits or saves it.
+"""One-point recenter: shifts the live fit, never refits it.
 
 Runs standalone: python -m tests.test_recenter (from the repo root).
 """
@@ -52,7 +52,7 @@ def test_unreachable_target_leaves_fit_unchanged():
     assert mapper.predict((100.0, 100.0)) == (0.0, 0.0)
 
 
-def test_routine_recenters_without_refitting_or_saving(tmp_path):
+def test_routine_recenters_without_refitting(tmp_path):
     mapper, _, _ = _fitted()
     coeffs = mapper.coeffs_x.copy()
     routine = CalibrationRoutine(
@@ -63,7 +63,6 @@ def test_routine_recenters_without_refitting_or_saving(tmp_path):
     labels = tmp_path / "labels.csv"
     frame = np.zeros((4, 4, 3), np.uint8)
     with mock.patch.object(routine_mod, "begin_session", return_value=(str(tmp_path), str(labels))), \
-         mock.patch.object(routine_mod, "save_calibration") as save, \
          mock.patch.object(routine_mod, "write_session_metadata") as meta:
         routine.start(*SCREEN)
         assert len(routine.targets) == 1
@@ -75,7 +74,6 @@ def test_routine_recenters_without_refitting_or_saving(tmp_path):
     assert not routine.is_active
     np.testing.assert_allclose(mapper.predict(pupil), target, atol=1.0)
     np.testing.assert_array_equal(mapper.coeffs_x, coeffs)
-    save.assert_not_called()
     assert meta.call_args.kwargs["phase"] == "recenter"
 
 
@@ -85,5 +83,5 @@ if __name__ == "__main__":
     test_recenter_undoes_a_pupil_shift_everywhere()
     test_unreachable_target_leaves_fit_unchanged()
     with tempfile.TemporaryDirectory() as tmp:
-        test_routine_recenters_without_refitting_or_saving(pathlib.Path(tmp))
+        test_routine_recenters_without_refitting(pathlib.Path(tmp))
     print("ok")

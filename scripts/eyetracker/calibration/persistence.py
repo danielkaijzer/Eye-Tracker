@@ -1,9 +1,7 @@
-"""Calibration persistence: JSON model + per-session metadata + labels.csv.
+"""Calibration persistence: per-session metadata + labels.csv.
 
-Three on-disk artifacts, each in the format that fits its job:
+Two on-disk artifacts, each in the format that fits its job:
 
-- `calibration.json` — the latest polynomial fit: the coefficients and where they
-  came from. The App only writes it. Human-readable, no pickle.
 - `session_<ts>/metadata.json` — the per-session dataset record: camera
   intrinsics/extrinsics, hardware/subject provenance, sizes, aruco config, and a
   fit summary. Self-contained so a session is interpretable in isolation.
@@ -11,8 +9,8 @@ Three on-disk artifacts, each in the format that fits its job:
   ground-truth pairs); appended during capture so a crash mid-session keeps
   whatever was already written.
 
-The raw sample arrays are NOT duplicated into calibration.json — they live in
-the session's labels.csv (and `metadata.json` records `source_session`).
+The fit's coefficients aren't saved: refit from labels.csv
+(extras/measure_gaze_accuracy.py).
 """
 import csv
 import datetime
@@ -26,7 +24,6 @@ import cv2
 import numpy as np
 
 from scripts.eyetracker.calibration.paths import (
-    calibration_path,
     dataset_root,
     scene_intrinsics_path,
 )
@@ -43,7 +40,7 @@ from scripts.eyetracker.config import (
     SCREEN_MODEL,
     SCREEN_PHYSICAL_MM,
 )
-from scripts.eyetracker.gaze.base import FitReport, GazeMapper
+from scripts.eyetracker.gaze.base import FitReport
 
 
 LABELS_CSV_HEADER = [
@@ -73,30 +70,6 @@ def _to_list(arr) -> Optional[list]:
     if arr is None:
         return None
     return np.asarray(arr).tolist()
-
-
-def save_calibration(snapshot: CalibrationSnapshot, mapper: GazeMapper,
-                     source_session: Optional[str] = None) -> None:
-    """Write the latest fit to `calibration.json`. `source_session` names the
-    session dir whose labels.csv holds the samples this fit came from."""
-    state = mapper.state_dict()
-    data = {
-        "coord_space": "scene",
-        "timestamp": time.time(),
-        "source_session": source_session,
-        "scene_size": list(snapshot.scene_size) if snapshot.scene_size else None,
-        "screen_size": list(snapshot.screen_size) if snapshot.screen_size else None,
-        "model": {
-            "type": "polynomial",
-            "degree": int(state["poly_degree"]),
-            "coeffs_x": _to_list(state["poly_coeffs_x"]),
-            "coeffs_y": _to_list(state["poly_coeffs_y"]),
-        },
-    }
-    path = calibration_path()
-    with open(path, "w") as f:
-        json.dump(data, f, indent=2)
-    print(f"  Calibration model saved to {path}")
 
 
 def scene_intrinsics_snapshot() -> Optional[dict]:

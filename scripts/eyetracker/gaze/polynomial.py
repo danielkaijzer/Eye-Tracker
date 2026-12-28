@@ -134,12 +134,3 @@ class PolynomialGazeMapper(GazeMapper):
 
     def is_fitted(self) -> bool:
         return self.coeffs_x is not None and self.coeffs_y is not None
-
-    def state_dict(self) -> dict:
-        if not self.is_fitted():
-            return {}
-        return {
-            "poly_coeffs_x": self.coeffs_x,
-            "poly_coeffs_y": self.coeffs_y,
-            "poly_degree": self.degree,
-        }

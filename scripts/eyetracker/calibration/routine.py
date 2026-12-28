@@ -32,7 +32,6 @@ from scripts.eyetracker.calibration.persistence import (
     CalibrationSnapshot,
     append_label_rows,
     begin_session,
-    save_calibration,
     write_session_metadata,
 )
 from scripts.eyetracker.calibration.targets import TargetPattern
@@ -378,7 +377,7 @@ class CalibrationRoutine:
 
     def _recenter(self, n: int) -> None:
         """Finish a one-point recenter: adjust the live fit (if there is one)
-        and the CNN, in memory only: calibration.json keeps the original."""
+        and the CNN, in memory only."""
         if n < 1:
             print("No point captured — nothing adjusted.")
             return
@@ -423,9 +422,6 @@ class CalibrationRoutine:
         if report.loo_avg_err > err_threshold:
             print(f"  WARNING: High error (>{err_threshold:.0f}px at this "
                   "scene-cam resolution) — consider recalibrating.")
-        source_session = (os.path.basename(os.path.normpath(self.session_dir))
-                          if self.session_dir else None)
-        save_calibration(snapshot, self.mapper, source_session=source_session)
         if self.session_dir is not None:
             write_session_metadata(self.session_dir, snapshot, report,
                                    self.mapper_degree)

@@ -20,7 +20,6 @@ data/recordings/             # full-rate recordings (key 'w'); may be a symlink
     eye.mjpeg, scene.mjpeg   # original camera JPEGs, back to back
     eye_frames.csv, scene_frames.csv   # one row per frame
 scripts/eyetracker/
-  calibration.json           # latest polynomial fit
   scene_intrinsics.json      # scene-cam intrinsics (K, dist)
   eye_intrinsics.json        # eye-cam intrinsics, in the app's cropped 640x480 frames
 rig_calibrations/
@@ -28,16 +27,6 @@ rig_calibrations/
 ```
 
 ## Artifacts
-
-### `calibration.json` — the latest polynomial fit
-Written after each `c`; the app doesn't read it back. Raw samples are **not** stored
-here; they live in the source session's `labels.csv` (named via `source_session`).
-
-```json
-{ "coord_space": "scene", "timestamp": 0.0, "source_session": "session_<ts>",
-  "scene_size": [w, h], "screen_size": [w, h],
-  "model": { "type": "polynomial", "degree": 2, "coeffs_x": [...], "coeffs_y": [...] } }
-```
 
 ### `session_<ts>/metadata.json` — the dataset record
 Self-contained: each session inlines a snapshot of the active intrinsics/extrinsics

@@ -50,8 +50,6 @@ def _run(routine, rng, skip_first=False, abort_first=False):
         with open(labels, "w", newline="") as f:
             csv.writer(f).writerow(LABELS_CSV_HEADER)
         with mock.patch.object(routine_mod, "begin_session", return_value=(tmp, labels)), \
-             mock.patch.object(routine_mod, "save_calibration",
-                               side_effect=lambda snap, *a, **k: snapshots.append(snap)), \
              mock.patch.object(routine_mod, "write_session_metadata",
                                side_effect=lambda d, snap, *a, **k: snapshots.append(snap)):
             routine.start(*SCREEN)
