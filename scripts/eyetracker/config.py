@@ -52,8 +52,10 @@ EYE_CAM_FLIP_VERTICAL = False
 # (manual) if exposure-dependent timing matters; see docs/timestamping.md.
 # Gain/exposure from the terminal: docs/uvc_exposure_cheatsheet.md
 # (id 0x0c45:0x6366, a Sonix bridge id shared by other cams).
-# On Linux the startup picker defaults to the camera with this USB id.
+# On Linux the app finds the eye cam by this USB id; the serial decides if
+# several connected cameras share it.
 EYE_UVC_ID = "0x0c45:0x6366"
+EYE_USB_SERIAL = "UC762"
 
 # Eye cam exposure, in UVC exposure_time_absolute units (100 us). The eye cam
 # is always opened in manual mode (its own auto exposure off), so one session

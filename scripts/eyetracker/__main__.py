@@ -4,6 +4,7 @@ This is the only place that decides which concrete implementation of each
 ABC to use. Swap a class here (e.g. PolynomialGazeMapper -> TpsGazeMapper)
 and nothing else needs to change.
 """
+import argparse
 import faulthandler
 import functools
 import os
@@ -20,7 +21,12 @@ from scripts.eyetracker.calibration.collector import SampleCollector
 from scripts.eyetracker.calibration.paths import gaze_cnn_path
 from scripts.eyetracker.calibration.routine import CalibrationRoutine
 from scripts.eyetracker.calibration.targets import CenterPattern, GridPattern
-from scripts.eyetracker.cameras.discovery import detect_cameras, eye_first, pick_scene_index
+from scripts.eyetracker.cameras.discovery import (
+    detect_cameras,
+    eye_first,
+    identify_camera,
+    pick_scene_index,
+)
 from scripts.eyetracker.cameras.opencv_source import IS_LINUX, CameraSettings, OpenCVCamera
 from scripts.eyetracker.config import (
     GAZE_BETA,
@@ -47,6 +53,7 @@ from scripts.eyetracker.config import (
     CALIB_STD_THRESH,
     CALIB_WARMUP,
     CONF_THRESH,
+    EYE_USB_SERIAL,
     EYE_UVC_ID,
     EYE_CAM_FLIP_VERTICAL,
     EYE_EXPOSURE,
@@ -105,10 +112,8 @@ def _load_cnn():
     return cnn
 
 
-def _build_app(eye_index: int, cameras: list[int]) -> App:
+def _build_app(eye_index: int, scene_index: int) -> App:
     eye_cam = OpenCVCamera(eye_index, _eye_cam_settings())
-    scene_index = pick_scene_index(eye_index, cameras, SCENE_UVC_ID)
-    print(f"Eye cam index {eye_index}, scene cam index {scene_index}")
     scene_cam = OpenCVCamera(scene_index, _scene_cam_settings())
 
     target_mapper = ArucoHomography()
@@ -241,14 +246,36 @@ def _run_video(path: str) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(prog="python -m scripts.eyetracker")
+    parser.add_argument("--pick-camera", action="store_true",
+                        help="choose the eye camera, or a video file to replay, "
+                             "in a dialog instead of finding the cameras automatically")
+    args = parser.parse_args()
+
+    note = ""
+    if IS_LINUX and not args.pick_camera:
+        eye_index, eye = identify_camera("eye", EYE_UVC_ID, EYE_USB_SERIAL)
+        scene_index, scene = identify_camera("scene", SCENE_UVC_ID)
+        if eye_index is not None and scene_index is not None:
+            print(f"Eye cam: /dev/video{eye_index} ({eye}), "
+                  f"scene cam: /dev/video{scene_index} ({scene})")
+            _build_app(eye_index, scene_index).run()
+            return
+        problems = [why for idx, why in ((eye_index, eye), (scene_index, scene))
+                    if idx is None]
+        note = f"Asking which camera to use: {'; '.join(problems)}."
+        print(note)
 
     cameras = eye_first(detect_cameras(), EYE_UVC_ID)
-    result = SelectionGui().pick(cameras)
+    result = SelectionGui().pick(cameras, note)
     if result is None:
         return
     kind, val = result
     if kind == "camera":
-        _build_app(int(val), cameras).run()
+        eye_index = int(val)
+        scene_index = pick_scene_index(eye_index, cameras, SCENE_UVC_ID)
+        print(f"Eye cam index {eye_index}, scene cam index {scene_index}")
+        _build_app(eye_index, scene_index).run()
     elif kind == "video":
         _run_video(str(val))
 
