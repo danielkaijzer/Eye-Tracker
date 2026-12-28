@@ -19,6 +19,18 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
     in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
     Other runs in that position were in training, so this isn't a test on a new day.
+- 2026-12-27 · The eye camera's mount is slightly loose, and the eye image moves within a
+  session: 0-49 px and up to ~3° of rotation between that day's runs, at the same gaze
+  point. Two level runs 3 hours apart matched within 2 px; a standing run a minute after
+  the second was 40 px and ~2° off. Loose mount and slipping headset look the same here.
+  - Nudging real eye images by hand: a 10 px shift moves the CNN's gaze 14-20 px, 20 px
+    20-29, 40 px 34-43. A 2° rotation moves it 67-72 px and 5° ~160, almost all of it a
+    constant offset, which a recenter removes. Training varies the shift, not the rotation.
+  - Recordings made with the mount moved stay valid: the labels come from the scene camera.
+- 2026-12-27 · `f` with the automatic exposure: both runs settled at the 20 ms cap. Sitting,
+  77% usable; standing at 32° with the screen dimmed a little, 93% (earlier that evening
+  steep runs gave 0-15%). Markers placed in 79 of 80 checked frames, none washed out. The
+  live model: 47 and 59 px, 44 and 39 with the `o` recenter.
 - 2026-12-27 · The retrained CNN live, 3 runs later the same evening: 35-42 px median without
   a recenter, against 88-262 for the previous model on the same frames. Training included
   that evening's earlier runs, so this isn't a test on a new day.
@@ -30,7 +42,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   104 px median without a recenter, 56 with the last `o` recenter.
   - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):
     186-205 px, ~180 too high; 74-105 in the other 6 (-2 to 6°). Training sessions so far
-    reached 17°. The headset had also shifted by then, which explains it better (next).
+    reached 17°. The eye camera had also moved by then, which explains it better (next).
   - From the 20:18 run on, the eye sat 20-40 px lower in the eye image than in the first 6
     runs, at the same gaze point: pupil and surrounding skin moved together. A head tilt
     alone moves both cameras with the head and wouldn't do that. The error stayed at

@@ -33,8 +33,11 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Check `f` runs with the automatic scene exposure (up to 20 ms) for blurred or missed
-      markers. If blur shows up, lower `TARGET_SCENE_EXPOSURE_MAX`.
+- [ ] Tighten the eye camera's mount (slightly loose, findings), before the rig calibration:
+      its extrinsics only hold while the camera stays put.
+- [ ] Add a small random rotation (~±3°) to the CNN's training images: a 2° turn of the eye
+      camera costs ~70 px without a recenter (findings). Compare with and without on held-out
+      sittings, 3 seeds.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
       0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
       the 2026-12-27 session gained ~2,700 usable frames since the last pack.
