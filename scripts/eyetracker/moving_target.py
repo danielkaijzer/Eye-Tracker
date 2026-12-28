@@ -7,11 +7,14 @@ loop is doing, on the same monotonic clock as the frame timestamps:
 
 The App starts it, sends one status line per loop on stdin ("ok", or what's
 wrong), and stops the recording when it exits. The status only holds back the
-start: warnings during the run would pull the eyes off the dot. A closed stdin ends the run, so
-it can't outlive the App. Writes target.csv (one row per draw) and target.json
-(seed, screen, markers, path); see docs/dataset_format.md.
+start: warnings during the run would pull the eyes off the dot. While it waits,
+the App also sends camera previews ('p' shows them). A closed stdin ends the run, so
+it can't outlive the App. Writes target.json (seed, screen, markers, path) at once
+and target.csv (one row per draw) from the start of the dot; see
+docs/dataset_format.md.
 """
 import argparse
+import base64
 import csv
 import json
 import math
@@ -22,6 +25,9 @@ import threading
 import time
 from dataclasses import asdict, dataclass
 from typing import List, Optional, Tuple
+
+import cv2
+import numpy as np
 
 from scripts.eyetracker.config import (
     ARUCO_QUIET_ZONE_PX,
@@ -38,8 +44,10 @@ TARGET_CSV_HEADER = ["ts", "x", "y", "kind", "segment"]
 
 _GRID = (6, 4)              # endpoints cycle through these cells, for coverage
 _CORNER_CLEARANCE_PX = 40   # keep the dot off the ArUco quiet zones
-_READY_S = 1.0              # status must be ok this long before the countdown
 _COUNTDOWN_S = 3
+_BLINK_S = 0.5              # shorter trouble doesn't stop the countdown
+_NO_PREVIEWS: dict = {}
+_PREVIEW = "preview"        # starts a stdin line with a picture
 
 
 @dataclass
@@ -94,23 +102,41 @@ def make_path(seed: int, w: int, h: int, duration: float) -> List[Segment]:
     return path
 
 
-class _Status:
-    """Latest status line from the App, read on a thread."""
+def preview_line(name: str, image: np.ndarray) -> str:
+    """A camera preview ("scene" or "eye") as one line for the dot's stdin."""
+    jpg = cv2.imencode(".jpg", image)[1]
+    return f"{_PREVIEW} {name} {base64.b64encode(jpg).decode()}\n"
 
-    def __init__(self, stream):
+
+class Status:
+    """What the App says on stdin: the latest status line and previews."""
+
+    def __init__(self):
         self.text = "starting"
         self.closed = False
-        self.ok_since: Optional[float] = None
-        threading.Thread(target=self._read, args=(stream,), daemon=True).start()
+        self.previews: dict = {}        # name -> BGR image
+        self._ok_since = self._last_ok = -math.inf
 
-    def _read(self, stream) -> None:
+    def read(self, stream) -> None:
         for line in stream:
-            self.text = line.strip()
-            if self.text != "ok":
-                self.ok_since = None
-            elif self.ok_since is None:
-                self.ok_since = time.monotonic()
+            self.feed(line.strip(), time.monotonic())
         self.closed = True
+
+    def feed(self, line: str, now: float) -> None:
+        if line.startswith(_PREVIEW + " "):
+            _, name, data = line.split(" ")
+            jpg = np.frombuffer(base64.b64decode(data), np.uint8)
+            self.previews = {**self.previews, name: cv2.imdecode(jpg, cv2.IMREAD_COLOR)}
+        elif line == "ok":
+            if now - self._last_ok > _BLINK_S:
+                self._ok_since = now
+            self._last_ok = now
+        else:
+            self.text = line
+
+    def ok_for(self, now: float) -> float:
+        """Seconds the status has been ok, ignoring blinks. 0 if it isn't."""
+        return now - self._ok_since if now - self._last_ok <= _BLINK_S else 0.0
 
 
 def run(session_dir: str, seed: int, duration: float, white: int) -> bool:
@@ -123,32 +149,10 @@ def run(session_dir: str, seed: int, duration: float, white: int) -> bool:
     win.marker_white_level = white
     w, h = win.open()
     mapper.set_screen_size(w, h)
-    status = _Status(sys.stdin)
+    status = Status()
+    threading.Thread(target=status.read, args=(sys.stdin,), daemon=True).start()
     path = make_path(seed, w, h, duration)
     x, y = (round(v) for v in path[0].start)
-
-    def quit_requested() -> bool:
-        win.pump()
-        return status.closed or not win.is_open() or win.poll_key() in ("esc", "q")
-
-    # Wait for a visible pupil and all four markers, then count down.
-    shown = None
-    while True:
-        if quit_requested():
-            win.close()
-            return False
-        ok = status.ok_since
-        ready = 0.0 if ok is None else time.monotonic() - ok
-        left = math.ceil(_READY_S + _COUNTDOWN_S - ready)
-        if left <= 0:
-            break
-        text = (str(left) if ready >= _READY_S else "Get ready" if ok is not None
-                else f"Waiting: {status.text}")
-        if text != shown:
-            shown = text
-            win.draw_message(x, y, "Follow the dot with your eyes, keep your head "
-                             "fairly still. Esc stops.", text)
-        time.sleep(0.02)
 
     centers = mapper.screen_anchor_points()
     with open(os.path.join(session_dir, "target.json"), "w") as f:
@@ -159,6 +163,47 @@ def run(session_dir: str, seed: int, duration: float, white: int) -> bool:
                    "marker_centers": {str(k): [float(v) for v in c]
                                       for k, c in centers.items()},
                    "path": [asdict(s) for s in path]}, f)
+
+    show_preview = False
+    go_at: Optional[float] = None       # end of the countdown, once space is pressed
+
+    def quit_requested() -> bool:
+        nonlocal show_preview, go_at
+        win.pump()
+        key = win.poll_key()
+        show_preview ^= key == "p"
+        now = time.monotonic()
+        if key == "space" and go_at is None and status.ok_for(now) > 0:
+            go_at = now + _COUNTDOWN_S
+        return status.closed or not win.is_open() or key in ("esc", "q")
+
+    # Wait for a visible pupil, enough markers and the space key, then count down.
+    # Losing the pupil or markers during the countdown means pressing space again.
+    shown = None
+    while True:
+        if quit_requested():
+            win.close()
+            return False
+        now = time.monotonic()
+        if status.ok_for(now) == 0:
+            go_at = None
+            text = f"Waiting: {status.text}"
+        elif go_at is None:
+            text = "Press space when you're ready"
+        elif now < go_at:
+            text = str(math.ceil(go_at - now))
+        else:
+            break
+        # Hidden for the countdown: it covers the dot.
+        previews = status.previews if show_preview and go_at is None else _NO_PREVIEWS
+        if (text, id(previews)) != shown:
+            shown = text, id(previews)
+            win.preview_enabled = bool(previews)
+            win.preview_scene = previews.get("scene")
+            win.preview_eye = previews.get("eye")
+            win.draw_message(x, y, "Follow the dot with your eyes, keep your head "
+                             "fairly still. Esc stops, 'p' = camera preview.", text)
+        time.sleep(0.02)
 
     win.draw_moving_target(x, y)
     end = path[-1].t0 + path[-1].duration

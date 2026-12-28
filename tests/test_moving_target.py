@@ -4,8 +4,10 @@ Runs standalone: python -m tests.test_moving_target (from the repo root).
 """
 import math
 
+import numpy as np
+
 from scripts.eyetracker.config import ARUCO_QUIET_ZONE_PX, TARGET_GLIDE_PX_S
-from scripts.eyetracker.moving_target import make_path
+from scripts.eyetracker.moving_target import Status, make_path, preview_line
 
 W, H = 1920, 1080
 
@@ -43,8 +45,32 @@ def test_covers_the_screen_and_repeats_with_the_seed():
     assert path == make_path(3, W, H, 120) != make_path(4, W, H, 120)
 
 
+def test_blink_does_not_restart_countdown():
+    s = Status()
+    for t in (0.0, 1.0):
+        s.feed("pupil not detected", t)
+    assert s.ok_for(1.0) == 0
+    for t in np.arange(2.0, 6.0, 0.1):
+        s.feed("pupil not detected" if 3.0 < t < 3.3 else "ok", t)
+    assert abs(s.ok_for(5.9) - 3.9) < 0.01
+    s.feed("pupil not detected", 6.5)
+    assert s.ok_for(6.5) == 0
+    s.feed("ok", 6.6)
+    assert s.ok_for(6.6) == 0
+
+
+def test_preview_survives_the_pipe():
+    s, img = Status(), np.full((30, 40, 3), 90, np.uint8)
+    s.feed(preview_line("scene", img).strip(), 0.0)
+    assert s.previews["scene"].shape == img.shape
+    assert abs(int(s.previews["scene"].mean()) - 90) <= 1
+    assert s.text == "starting"
+
+
 if __name__ == "__main__":
     test_stays_on_screen_and_off_the_markers()
     test_never_jumps_and_keeps_to_the_speed_range()
     test_covers_the_screen_and_repeats_with_the_seed()
+    test_blink_does_not_restart_countdown()
+    test_preview_survives_the_pipe()
     print("ok")

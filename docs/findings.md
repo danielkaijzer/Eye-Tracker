@@ -19,11 +19,30 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   - A new headset position can be learned: on a 2026-12-27 run (20:20, eye ~36 px lower than
     in the first runs) with only 9 images in training, 208-250 → 33-36 px without a recenter.
     Other runs in that position were in training, so this isn't a test on a new day.
+- 2026-12-27 · The eye camera's mount is slightly loose, and the eye image moves within a
+  session: 0-49 px and up to ~3° of rotation between that day's runs, at the same gaze
+  point. Two level runs 3 hours apart matched within 2 px; a standing run a minute after
+  the second was 40 px and ~2° off. Loose mount and slipping headset look the same here.
+  - Nudging real eye images by hand: a 10 px shift moves the CNN's gaze 14-20 px, 20 px
+    20-29, 40 px 34-43. A 2° rotation moves it 67-72 px and 5° ~160, almost all of it a
+    constant offset, which a recenter removes. Training varies the shift, not the rotation.
+  - Recordings made with the mount moved stay valid: the labels come from the scene camera.
+- 2026-12-27 · `f` with the automatic exposure: both runs settled at the 20 ms cap. Sitting,
+  77% usable; standing at 32° with the screen dimmed a little, 93% (earlier that evening
+  steep runs gave 0-15%). Markers placed in 79 of 80 checked frames, none washed out. The
+  live model: 47 and 59 px, 44 and 39 with the `o` recenter.
+- 2026-12-27 · The retrained CNN live, 3 runs later the same evening: 35-42 px median without
+  a recenter, against 88-262 for the previous model on the same frames. Training included
+  that evening's earlier runs, so this isn't a test on a new day.
+- 2026-12-27 · In the 3 runs that evening with 0-21% usable frames, the top markers were often
+  cut off by the edge of the scene image; at steep angles the bottom ones were also faint.
+  Waiting for all four markers held one start back 102 s; the labeling's own check would
+  have started it after 41 s. → `app.py` (`_send_target_status`)
 - 2026-12-27 · Live 160x120 CNN on a new day, 10 moving-target runs at varied head angles:
   104 px median without a recenter, 56 with the last `o` recenter.
   - Weakest where the screen was tilted 22-27° vertically relative to the scene cam (4 runs):
     186-205 px, ~180 too high; 74-105 in the other 6 (-2 to 6°). Training sessions so far
-    reached 17°. The headset had also shifted by then, which explains it better (next).
+    reached 17°. The eye camera had also moved by then, which explains it better (next).
   - From the 20:18 run on, the eye sat 20-40 px lower in the eye image than in the first 6
     runs, at the same gaze point: pupil and surrounding skin moved together. A head tilt
     alone moves both cameras with the head and wouldn't do that. The error stayed at
@@ -35,13 +54,25 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   refinement and, if needed, contrast enhancement find most of them: one run went from 71 to
   1,956 usable frames. On frames dimmed to 7-25%, it placed the screen in 92-100%, within
   0.4-1.2 px (median; max 8) of the full-brightness answer. ~130 ms per hard frame, so
-  offline only. → `extras/label_recording.py` (`find_markers`)
+  live it only runs a few times a second, before `f` starts. → `scene/marker_search.py`
+- 2026-12-27 · For markers seen at a steep angle, a longer scene exposure beats more gain.
+  Standing, head still, 16 frames per setting; share of frames where the screen could be
+  placed, and markers (of 4) the normal detector found:
+
+  | Screen tilt | 10 ms, gain 64 (default) | 10 ms, gain 128 (max) | 20 ms, gain 64 |
+  |---|---|---|---|
+  | 29° | 100%, 2.0 | 100%, 3.1 | 100%, 4.0 |
+  | 32° | 88%, 2.0 | 100%, 2.7 | 100%, 3.0 |
+  | 40° | 0%, 1.0 | 63%, 1.3 | 100%, 2.0 |
+
+  Seen straight on, 20 ms doesn't glare (brightest marker ~225 of 255); gain 128 nearly
+  clips. Not tested with the head moving: 33 ms lost markers to blur (2026-12-25).
 - 2026-12-27 · Three screen markers are enough to label a moving-target run. With one of four
   hidden, the corners of the others place the screen within 1 px (99th percentile 5, max 6)
   of the four-marker answer. Skip frames where a corner misses the fit by over 3 px: the
   detector sometimes puts one ~15 px off, which costs 20-40 px. Two varied-angle runs went
   from 0-4% usable to 84-91%. Two markers aren't enough (34 px at the 90th percentile).
-  → `extras/label_recording.py` (`marker_centers`)
+  → `scene/marker_search.py` (`marker_centers`)
 - 2026-12-27 · **Decision:** train on 160x120 eye images again. Retrained with 11 new
   moving-target runs (10,684 samples, 13 sittings), 3 seeds each, median px on unseen
   sittings, before → after a simulated recenter:

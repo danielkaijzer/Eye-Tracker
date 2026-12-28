@@ -33,12 +33,11 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 - [ ] Collect 30 s moving-target recordings (`f`), re-seating the headset often. Variety
       (gaze positions, headset placement, lighting) matters more than frame count:
       neighboring frames at 120 fps are nearly identical.
-- [ ] Try a higher scene cam gain: markers seen at a steep angle are nearly black at 10 ms
-      exposure, with the monitor and markers already at full brightness. Compare markers
-      found and corner fit at a few gains, straight on (glare) and at steep angles. Gain may
-      only scale the image, as on the eye cam (findings); then try 15-20 ms, minding blur.
-- [ ] In-app hint when fewer than three markers are in view during `f`: one run on
-      2026-12-27 was 2% usable, and nothing said so
+- [ ] Tighten the eye camera's mount (slightly loose, findings), before the rig calibration:
+      its extrinsics only hold while the camera stays put.
+- [ ] Add a small random rotation (~±3°) to the CNN's training images: a 2° turn of the eye
+      camera costs ~70 px without a recenter (findings). Compare with and without on held-out
+      sittings, 3 seeds.
 - [ ] Retrain as recordings are added (`docs/training.md`). To beat, at 160x120 on sittings
       0-12: 59-62 px median, 36-37 after a simulated recenter (findings). Pack again first:
       the 2026-12-27 session gained ~2,700 usable frames since the last pack.

@@ -219,6 +219,12 @@ CALIB_VALIDATION_DEGREE = 3
 # to settle after one, and glides track just as accurately (docs/findings.md).
 TARGET_DURATION_S = 30              # short, so it gets run often: see findings.md
 TARGET_DRAW_HZ = 100
+# Scene exposure (100 us units) for the run: set from the markers while it waits to
+# start, then held, then back to what it was. The max is longer than SCENE_EXPOSURE to
+# find markers a steep angle makes faint; 33 ms blurs them (docs/findings.md).
+TARGET_SCENE_EXPOSURE_MIN = 20
+TARGET_SCENE_EXPOSURE_MAX = 200
+TARGET_MARKER_WHITE = (205, 235)    # wanted level of the brightest marker, of 255
 TARGET_GLIDE_PX_S = (200, 450)      # average speed (peak ~1.6x); error grows above
 TARGET_HOLD_S = (0.2, 0.5)
 TARGET_EDGE_MARGIN_PX = 60
