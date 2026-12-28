@@ -11,7 +11,9 @@ export an STL. Hardware dimensions are in [MEASUREMENTS.md](MEASUREMENTS.md).
 | Eye (UC-844 Rev.B, IR) | [`eye_cam/uc844_mount_v9_DK.scad`](eye_cam/uc844_mount_v9_DK.scad) | Frame + two arms; clamps to the rod with the stock white clips. Needs `clip_ref.stl` in the same folder. |
 | Scene (HUAQUE HQ-L103) | [`scene_cam/scene_cam_top_mount_v2.scad`](scene_cam/scene_cam_top_mount_v2.scad) | Backing plate + parametric `rod_clip()`, so no STL import is needed. |
 
-When a new version replaces one of these, move the old file into `archive/`.
+When a new version replaces one of these, delete the old file: git history keeps it. Earlier
+mounts (eye v1-v8, scene v1, the original Fusion STEP files) are in `3d-files/archive/` at
+commit `38ce09d`.
 
 ## Calibration jig
 
@@ -22,16 +24,6 @@ each see a board on a different sheet. The angles don't need to be exact: the ex
 solver only needs the jig to be rigid (`scripts/extras/calibrate_extrinsics.py`; its
 docstring has the capture workflow). An earlier 3D-printed design was never built; it's in
 git history.
-
-## Archive
-
-`archive/` keeps earlier iterations for reference. They aren't maintained.
-
-- `archive/eye_cam/`: `uc844_mount_v1`–`v8`, `glasses_rod_adapter.scad` (the peg
-  adapter that v3's integrated clamp replaced), the v6 design notes, and the original Fusion STEP bottom mount.
-  v7 and v8 import `../../eye_cam/clip_ref.stl`.
-- `archive/scene_cam/`: `scene_cam_top_mount_v1.scad` and the original Fusion
-  STEP top mounts (`top_mount_step/`, v1–v3.3).
 
 ## Design notes
 

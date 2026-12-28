@@ -76,7 +76,7 @@ camera** top mount.
 - **Feature positions (from the mounting-hole end):** camera 32.5 mm, LED 12.5 mm.
 - **Rod clips:** reuses the existing white rod clips — Ø3.2 clip holes at **64 mm
   pitch** (taken from the current bar's STEP file).
-- File: `3d-files/scene_cam_top_mount_v1.scad`.
+- File: `3d-files/scene_cam/scene_cam_top_mount_v2.scad`.
 
 ---
 
