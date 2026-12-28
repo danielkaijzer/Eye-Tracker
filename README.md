@@ -51,7 +51,7 @@ On Linux the app finds both cameras itself and starts right away. If one is miss
 
 | Key | Action |
 | --- | --- |
-| `c` | Polynomial calibration (3×3 grid, degree 2). Optional: the CNN works without it. During calibration: capture the current point |
+| `c` | Optional 9-point calibration. During calibration: capture the current point |
 | `o` | One-point recenter: after the headset shifts, look at one dot (`c` to capture) to correct the CNN and the current calibration, if there is one. Redo it every session. Not saved; `l` undoes it |
 | `w` | Start / stop a full-rate recording: every frame from both cameras and every mouse click, with timestamps, to `data/recordings/`. Shows small click-through markers in the screen corners (Linux) |
 | `f` | Follow a moving dot for ~30 s while recording (press space to start, once the pupil and any 3 markers are seen; `p` shows the cameras while it waits, `Esc` stops) |
