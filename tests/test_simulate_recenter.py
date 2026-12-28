@@ -2,8 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from scripts.extras.simulate_recenter import (by_distance_to_middle, movement,
-                                              recenter_points, simulate)
+from scripts.extras.simulate_recenter import (by_distance_to_middle, degrees_between,
+                                              movement, recenter_points, simulate)
 
 
 def _session(name, start, targets, offset, source="calibration", step=0.1):
@@ -49,3 +49,12 @@ def test_movement_measures_the_squeeze():
                        "scene_y": g[:, 1], "cnn_x": 0.9 * g[:, 0] + 50,
                        "cnn_y": 0.8 * g[:, 1]})
     np.testing.assert_allclose(movement(df), [90, 80])
+
+
+def test_degrees():
+    lens = {"K": [[1000, 0, 960], [0, 1000, 540], [0, 0, 1]], "dist": [0, 0, 0, 0, 0]}
+    middle, right = np.array([[960.0, 540.0]]), np.array([[1960.0, 540.0]])
+    np.testing.assert_allclose(degrees_between(middle, right, lens), 45)
+    df = _session("a", 0, GRID, (30, 40))
+    cnn = simulate(df, lens)[0].query("model == 'cnn'")
+    assert (cnn["before_deg"] > 1).all() and np.allclose(cnn["after_deg"], 0, atol=1e-4)

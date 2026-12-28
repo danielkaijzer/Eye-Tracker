@@ -1,6 +1,17 @@
 # Eye Tracker
 
-A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A Python pipeline detects the pupil, calibrates a polynomial mapping from pupil pixels to scene-camera pixels, and renders the gaze locally (OpenCV).
+A low-cost, high-precision, low-latency eye tracker prototype. A head-mounted rig pairs an IR eye camera with a forward-facing scene camera. A small neural network (CNN) looks at the eye image and predicts where you're looking in the scene image, with no calibration beyond an optional one-point correction. A classic pupil-to-gaze polynomial, calibrated on screen, runs next to it for comparison.
+
+## Results so far
+
+Angular error of the CNN after a one-point offset correction (December 2026):
+
+| Tested on | Median | Mean |
+| --- | --- | --- |
+| Recording sessions it wasn't trained on, mostly from the same days as its training data | **1.1°** | 1.3° |
+| A day it had never seen, including head angles up to ~35° | **1.8°** | 2.4° |
+
+One person so far, recorded at home on one monitor over four days, with the headset re-seated and the head angle and distance varied. The second row is an earlier model with less training data. How it was measured: [`docs/findings.md`](docs/findings.md).
 
 ## Platforms
 
