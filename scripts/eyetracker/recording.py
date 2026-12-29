@@ -20,12 +20,13 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
-from scripts.eyetracker.clicks import ClickLogger, start_click_log
+from scripts.eyetracker.clicks import ClickLogger, count_presses, start_click_log
 
 FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts", "read_ts"]
 
 _QUEUE_FRAMES = 1200            # ~10 s of eye frames to ride out a disk stall
 _FLUSH_S = 1.0                  # a crash loses at most about this much
+_CLICK_REPORT_S = 30.0          # click count in the terminal, at most this often
 _MIN_FREE_BYTES = 2 * 1024**3   # stop before the disk is full
 
 
@@ -127,6 +128,9 @@ class StreamRecorder:
         self._meta: dict = {}
         self._clicks: Optional[ClickLogger] = None
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
+        self.earlier_clicks = 0     # in the day's earlier 'w' recordings
+        self._reported = 0
+        self._report_due = 0.0
         self.session_dir: Optional[str] = None
         self.phase: Optional[str] = None
 
@@ -155,7 +159,10 @@ class StreamRecorder:
         os.makedirs(root, exist_ok=True)
         if shutil.disk_usage(root).free < _MIN_FREE_BYTES:
             raise OSError("disk almost full")
-        name = f"session_{time.strftime('%Y%m%d_%H%M%S')}"
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        if phase == "recording":
+            self.earlier_clicks = count_presses(root, stamp[:8])
+        name = f"session_{stamp}"
         self.session_dir = os.path.join(root, name)
         os.makedirs(self.session_dir)
         self.phase = phase
@@ -181,6 +188,8 @@ class StreamRecorder:
         for n, cam in self._cameras.items():
             cam.set_frame_sink(self._writers[n].put)
         self._clicks = start_click_log(self.session_dir)
+        self._reported = 0
+        self._report_due = time.monotonic() + _CLICK_REPORT_S
         return self.session_dir
 
     def stop(self) -> dict:
@@ -211,6 +220,18 @@ class StreamRecorder:
         return (f"REC {int(t) // 60}:{int(t) % 60:02d}  "
                 f"{sum(x.bytes for x in w) / 1e9:.2f} GB"
                 + (f"  LOST {lost}" if lost else ""))
+
+    def click_report(self) -> Optional[str]:
+        """Clicks in this 'w' recording and today, when it's time to print them:
+        on a timer and not per click, so nothing on screen reacts to a click."""
+        now = time.monotonic()
+        if self._clicks is None or self.phase != "recording" or now < self._report_due:
+            return None
+        self._report_due = now + _CLICK_REPORT_S
+        if self._clicks.presses == self._reported:
+            return None
+        self._reported = n = self._clicks.presses
+        return f"{n} mouse clicks, {self.earlier_clicks + n} today"
 
     def _save_meta(self) -> None:
         with open(os.path.join(self.session_dir, "metadata.json"), "w") as f:

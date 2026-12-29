@@ -2,8 +2,10 @@
 
 Runs standalone: python -m tests.test_recording (from the repo root).
 """
+import json
 import os
 import tempfile
+import time
 from types import SimpleNamespace
 from unittest import mock
 
@@ -92,8 +94,43 @@ def test_disk_almost_full_is_reported():
         assert rec.stop()["eye"]["error"] == "disk almost full"
 
 
+def test_click_count_covers_todays_recordings():
+    def session(root, name, phase, presses):
+        d = os.path.join(root, f"session_{name}")
+        os.makedirs(d)
+        with open(os.path.join(d, "metadata.json"), "w") as f:
+            json.dump({"phase": phase, "clicks": None}, f)     # as after a crash
+        with open(os.path.join(d, "clicks.csv"), "w") as f:
+            f.write("ts,recv_ts,button,action,x,y\n"
+                    + "1.0,1.0,1,press,5,5\n1.1,1.1,1,release,5,5\n" * presses)
+
+    log = SimpleNamespace(presses=0, screen_size=(1920, 1080), recent=[])
+    log.close = lambda: log.presses
+    with tempfile.TemporaryDirectory() as root, \
+            mock.patch.object(recording, "start_click_log", return_value=log):
+        today = time.strftime("%Y%m%d")
+        session(root, f"{today}_000001", "recording", 3)
+        session(root, f"{today}_000002", "recording", 4)
+        session(root, f"{today}_000003", "moving_target", 5)
+        session(root, "20200101_000001", "recording", 6)
+        os.makedirs(os.path.join(root, f"session_{today}_000004"))     # no log
+        rec = StreamRecorder({"eye": FakeCam()}, _info, root)
+        rec.start()
+        log.presses = 2
+        assert rec.click_report() is None                      # on a timer
+        rec._report_due = 0.0
+        assert rec.click_report() == "2 mouse clicks, 9 today"
+        rec._report_due = 0.0
+        assert rec.click_report() is None                      # nothing new
+        log.presses = 3
+        assert rec.click_report() is None                      # still on the timer
+        rec.stop()
+        assert rec.earlier_clicks + rec.click_count == 10
+
+
 if __name__ == "__main__":
     test_round_trip_and_missing_frames()
     test_reads_recording_cut_off_by_a_crash()
     test_disk_almost_full_is_reported()
+    test_click_count_covers_todays_recordings()
     print("ok")
