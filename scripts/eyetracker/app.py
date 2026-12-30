@@ -214,6 +214,10 @@ class App:
             if self._target_proc is not None and self._target_proc.poll() is not None:
                 self._stop_recording()
 
+            report = self.recorder.click_report() if self.recorder is not None else None
+            if report:
+                print(f"[record] {report}")
+
             self.last_eye_ts = self.eye_cam.last_timestamp
             self._process_eye_frame(eye_frame)
 
@@ -718,7 +722,9 @@ class App:
                   f"{s['overflowed_frames']} lost to a slow disk"
                   + (f". STOPPED EARLY: {s['error']}" if s["error"] else ""))
         if recorder.click_count is not None:
-            print(f"[record] {recorder.click_count} mouse clicks")
+            today = (f", {recorder.earlier_clicks + recorder.click_count} today"
+                     if recorder.phase == "recording" else "")
+            print(f"[record] {recorder.click_count} mouse clicks{today}")
         if recorder.phase == "recording" and self._markers_checks:
             print(f"[record] all 4 corner markers seen in "
                   f"{100 * self._markers_checks_ok / self._markers_checks:.0f}% "

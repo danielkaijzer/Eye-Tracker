@@ -15,6 +15,8 @@ frame timestamps use. The mouse's own polling adds more than that: up to 8 ms at
 import csv
 import ctypes as C
 import ctypes.util
+import glob
+import json
 import os
 import select
 import sys
@@ -212,6 +214,22 @@ class ClickLogger:
             except OSError as e:
                 print(f"[clicks] could not write: {e}")
         return self.presses
+
+
+def count_presses(root: str, day: str) -> int:
+    """Presses logged in the 'w' recordings started on `day` (YYYYMMDD). Reads
+    the click logs, which are complete even if the App crashed."""
+    total = 0
+    for path in glob.glob(os.path.join(root, f"session_{day}_*", "clicks.csv")):
+        try:
+            with open(os.path.join(os.path.dirname(path), "metadata.json")) as f:
+                if json.load(f)["phase"] != "recording":
+                    continue
+            with open(path, newline="") as f:
+                total += sum(r["action"] == "press" for r in csv.DictReader(f))
+        except (OSError, ValueError, KeyError, csv.Error) as e:
+            print(f"[clicks] left out of today's count: {path}: {e}")
+    return total
 
 
 def start_click_log(session_dir: str) -> Optional[ClickLogger]:
