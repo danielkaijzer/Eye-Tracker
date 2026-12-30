@@ -104,7 +104,7 @@ def test_click_count_covers_todays_recordings():
             f.write("ts,recv_ts,button,action,x,y\n"
                     + "1.0,1.0,1,press,5,5\n1.1,1.1,1,release,5,5\n" * presses)
 
-    log = SimpleNamespace(presses=0, screen_size=(1920, 1080), recent=[])
+    log = SimpleNamespace(presses=0, key_presses=0, screen_size=(1920, 1080), recent=[])
     log.close = lambda: log.presses
     with tempfile.TemporaryDirectory() as root, \
             mock.patch.object(recording, "start_click_log", return_value=log):
