@@ -340,6 +340,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-29 · The click and cursor logs work with a real 1000 Hz mouse (wired Logitech G502
+  HERO) while both cameras record: a cursor row every 4 ms (median) in fast circles, and no
+  missing frames in three recordings (49 s to 8.9 min). Filmed with the eye cam at 8 ms
+  exposure, the fingertip is 90% of the way down at the logged press (median 0.1 ms before it,
+  SD ~1 ms, 34 clicks), so the delay is steady. Its constant part isn't known: frame stamps
+  come after exposure and readout. → `clicks.py`
 - 2026-12-25 · Mouse clicks are logged through X11 (XInput2 raw events), not evdev: no
   permissions needed, and it can't see the keyboard. X event times are on the frame
   timestamps' monotonic clock: injected events were stamped within 1 ms (typical;
@@ -347,7 +353,7 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   → `clicks.py`
 - 2026-12-27 · The cursor's path is logged too, capped at 250 Hz so a 1000 Hz mouse can't
   slow the frame threads. With 1000 simulated moves/s for 3 s: 244 rows/s, times typically
-  0.5 ms off (worst 16). Not yet tried with the cameras running. → `cursor.csv`, `clicks.py`
+  0.5 ms off (worst 16). Tried with the cameras on 2026-12-29 (above). → `cursor.csv`, `clicks.py`
 - 2026-12-25 · Baseline for the CNN: a quadratic from pupil position, tested on sittings
   it never saw, is off by 181 px median (~5.5°); always guessing the average gaze gives
   354 px. 7,167 samples, 11 sittings, 5 folds. With its own calibration the same
