@@ -49,6 +49,7 @@ class Recording:
     moving dot's per-draw log (moving_target.py), or None;
     `clicks` the mouse button presses and releases (clicks.py), or None;
     `cursor` the mouse cursor's path (clicks.py), or None;
+    `keys` the times of key presses, not which keys (clicks.py), or None if not logged;
     `corner_markers` the layout of the on-screen markers in a 'w' recording, or None;
     `labels` the per-eye-frame gaze labels (extras/label_recording.py), or None."""
 
@@ -59,6 +60,8 @@ class Recording:
         self.clicks = pd.read_csv(path) if os.path.exists(path) else None
         path = os.path.join(session_dir, "cursor.csv")
         self.cursor = pd.read_csv(path) if os.path.exists(path) else None
+        path = os.path.join(session_dir, "keys.csv")
+        self.keys = pd.read_csv(path) if os.path.exists(path) else None
         path = os.path.join(session_dir, "markers.json")
         self.corner_markers = None
         if os.path.exists(path):

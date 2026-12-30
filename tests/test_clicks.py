@@ -3,13 +3,15 @@
 Runs standalone: python -m tests.test_clicks (from the repo root).
 """
 import csv
+import ctypes as C
 import io
 import os
 import tempfile
+import time
 from unittest import mock
 
-from scripts.eyetracker.clicks import (ClickLogger, server_time_to_monotonic,
-                                        start_click_log)
+from scripts.eyetracker.clicks import (ClickLogger, _RawEvent, _XEvent,
+                                        server_time_to_monotonic, start_click_log)
 
 
 def test_server_time_matches_the_monotonic_clock():
@@ -45,9 +47,29 @@ def test_cursor_rows_only_when_it_moved():
     assert log._cursor_file.getvalue().split() == ["1.000,10,20", "1.008,11,20"]
 
 
+def test_only_the_time_of_a_key_press_is_kept():
+    with tempfile.TemporaryDirectory() as d, \
+            mock.patch.object(ClickLogger, "_open_display"), \
+            mock.patch.object(ClickLogger, "_run"):
+        log = ClickLogger(d)
+        log._dpy, log._opcode, log._x = None, 131, mock.Mock()
+        now = time.monotonic()
+        raw = _RawEvent(time=int(now * 1000) & 0xFFFFFFFF, detail=38)   # 38 = "a"
+        ev = _XEvent()
+        ev.type = 35
+        ev.cookie.type, ev.cookie.extension, ev.cookie.evtype = 35, 131, 13
+        ev.cookie.data = C.cast(C.pointer(raw), C.c_void_p)
+        log._handle(ev)
+        assert log.close() == 0 and log.key_presses == 1        # not a click
+        header, row = open(os.path.join(d, "keys.csv")).read().split()
+        assert header == "ts" and abs(float(row) - now) < 0.01
+        assert open(os.path.join(d, "clicks.csv")).read().count("\n") == 1
+
+
 if __name__ == "__main__":
     test_server_time_matches_the_monotonic_clock()
     test_server_time_wraps_after_49_days()
     test_no_display_means_no_log_and_no_crash()
     test_cursor_rows_only_when_it_moved()
+    test_only_the_time_of_a_key_press_is_kept()
     print("ok")

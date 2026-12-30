@@ -340,6 +340,9 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Cameras
 
+- 2026-12-29 · Recordings also log when a key is pressed, never which key, so typing can be
+  told from reading. Injected keys on a nested X server: 40 of 40 logged, within 1 ms. A held
+  key gives one row, not repeats. → `keys.csv`, `clicks.py`
 - 2026-12-29 · The click and cursor logs work with a real 1000 Hz mouse (wired Logitech G502
   HERO) while both cameras record: a cursor row every 4 ms (median) in fast circles, and no
   missing frames in three recordings (49 s to 8.9 min). Filmed with the eye cam at 8 ms
@@ -347,7 +350,8 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
   SD ~1 ms, 34 clicks), so the delay is steady. Its constant part isn't known: frame stamps
   come after exposure and readout. → `clicks.py`
 - 2026-12-25 · Mouse clicks are logged through X11 (XInput2 raw events), not evdev: no
-  permissions needed, and it can't see the keyboard. X event times are on the frame
+  permissions needed, and it can't see the keyboard (**Superseded** 2026-12-29: it now gets
+  key events too, and keeps only their times). X event times are on the frame
   timestamps' monotonic clock: injected events were stamped within 1 ms (typical;
   worst 4.6 of 120). That excludes the mouse's own polling (~8 ms at 125 Hz).
   → `clicks.py`

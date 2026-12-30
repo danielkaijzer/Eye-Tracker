@@ -180,6 +180,7 @@ class StreamRecorder:
             "intrinsics": {"eye": None, "scene": scene_intrinsics_snapshot()},
             "streams": None,
             "clicks": None,
+            "keys": None,
         }
         self._save_meta()
         self._writers = {n: StreamWriter(self.session_dir, n,
@@ -204,6 +205,7 @@ class StreamRecorder:
             self.click_count = self._clicks.close()
             self._meta["clicks"] = {"presses": self.click_count,
                                     "screen_size": self._clicks.screen_size}
+            self._meta["keys"] = {"presses": self._clicks.key_presses}
             self._clicks = None
         self._meta.update(cameras_at_stop=self._camera_info(), streams=streams)
         try:

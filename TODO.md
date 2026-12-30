@@ -55,6 +55,7 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 
 ## Capture architecture
 
+- [ ] Check `keys.csv` from a real recording with some typing in it
 - [ ] App loop still blocks on the 30 fps scene read, so the eye is processed
       at ~30 Hz, not ~100. Decouple so every eye frame is processed.
 - [ ] Save the cameras' original JPEGs for calibration samples instead of PNGs:

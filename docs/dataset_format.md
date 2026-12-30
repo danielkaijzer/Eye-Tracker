@@ -95,6 +95,11 @@ clock as `clicks.csv`), `x`, `y` in screen px. The first row is where it was at 
 after that there's a row only when it moved, at most 250 a second, so between rows it
 was still.
 
+`keys.csv` (Linux/X11, recordings after 2026-12-29) has one column, `ts`: when a key was
+pressed, in any window (same clock as `clicks.csv`). Which key is never saved. Use it to
+tell typing from reading. A file with only the header means nothing was typed; no file
+means it wasn't logged. `metadata.json` `keys` has the press count.
+
 `markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
 markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
 with the calibration's 0-3. They're hidden while a calibration runs. Use them to map
