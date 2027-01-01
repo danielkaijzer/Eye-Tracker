@@ -46,6 +46,8 @@
   it or isn't covered here. If the folder is missing, ask me.
 - Keep its contents and purpose out of this repo's files, commits, branch names and PRs.
   This overrides the TODO and Findings rules above.
+- If a feature isn't purely for eye tracking, build it in the private repo (its recorders plug in
+  through `extra_recorders.py`). If unsure, ask before pushing: pushed branches are public.
 
 ## Environment
 - Python env: conda env `et`. Tests: `python -m pytest tests`.
