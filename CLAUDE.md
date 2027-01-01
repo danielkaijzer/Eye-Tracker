@@ -46,10 +46,8 @@
   it or isn't covered here. If the folder is missing, ask me.
 - Keep its contents and purpose out of this repo's files, commits, branch names and PRs.
   This overrides the TODO and Findings rules above.
-- Before adding a feature here, ask: would someone who only wants a gaze tracker need it?
-  Cameras, gaze model, calibration, accuracy and the recorder's core belong here. Anything else
-  goes in the private repo, which adds its own recorders through `extra_recorders.py`, so `w` still
-  runs everything. If it's unclear, ask me before pushing: a pushed branch or PR is already public.
+- If a feature isn't purely for eye tracking, build it in the private repo (its recorders plug in
+  through `extra_recorders.py`). If unsure, ask before pushing: pushed branches are public.
 
 ## Environment
 - Python env: conda env `et`. Tests: `python -m pytest tests`.
