@@ -21,7 +21,6 @@ from typing import Callable, Dict, List, Optional, Tuple
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
 from scripts.eyetracker.clicks import ClickLogger, count_presses, start_click_log
-from scripts.eyetracker.screen_recorder import ScreenRecorder, start_screen_recorder
 
 FRAMES_CSV_HEADER = ["frame", "offset", "size", "ts", "ts_source", "buffer_ts", "read_ts"]
 
@@ -118,20 +117,16 @@ class StreamWriter:
 class StreamRecorder:
     """Records the given cameras ({"eye": cam, "scene": cam}) to a session dir.
     `camera_info` returns their capture settings; it's saved at start and stop,
-    since the scene exposure can change in between. `screen` also records the
-    screen (screen_recorder.py)."""
+    since the scene exposure can change in between."""
 
     def __init__(self, cameras: Dict[str, object], camera_info: Callable[[], dict],
-                 root: Optional[str] = None, screen: bool = False):
+                 root: Optional[str] = None):
         self._cameras = cameras
         self._camera_info = camera_info
         self._root = root
         self._writers: Dict[str, StreamWriter] = {}
         self._meta: dict = {}
         self._clicks: Optional[ClickLogger] = None
-        self._want_screen = screen
-        self._screen: Optional[ScreenRecorder] = None
-        self.screen_summary: Optional[dict] = None      # set by stop()
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.earlier_clicks = 0     # in the day's earlier 'w' recordings
         self._reported = 0
@@ -186,7 +181,6 @@ class StreamRecorder:
             "streams": None,
             "clicks": None,
             "keys": None,
-            "screen": None,
         }
         self._save_meta()
         self._writers = {n: StreamWriter(self.session_dir, n,
@@ -195,8 +189,6 @@ class StreamRecorder:
         for n, cam in self._cameras.items():
             cam.set_frame_sink(self._writers[n].put)
         self._clicks = start_click_log(self.session_dir)
-        if self._want_screen:
-            self._screen = start_screen_recorder(self.session_dir)
         self._reported = 0
         self._report_due = time.monotonic() + _CLICK_REPORT_S
         return self.session_dir
@@ -215,9 +207,6 @@ class StreamRecorder:
                                     "screen_size": self._clicks.screen_size}
             self._meta["keys"] = {"presses": self._clicks.key_presses}
             self._clicks = None
-        if self._screen is not None:
-            self.screen_summary = self._meta["screen"] = self._screen.stop()
-            self._screen = None
         self._meta.update(cameras_at_stop=self._camera_info(), streams=streams)
         try:
             self._save_meta()
@@ -232,8 +221,7 @@ class StreamRecorder:
         lost = sum(x.missing + x.overflowed for x in w)
         return (f"REC {int(t) // 60}:{int(t) % 60:02d}  "
                 f"{sum(x.bytes for x in w) / 1e9:.2f} GB"
-                + (f"  LOST {lost}" if lost else "")
-                + ("  NO SCREEN" if self._screen and not self._screen.running else ""))
+                + (f"  LOST {lost}" if lost else ""))
 
     def click_report(self) -> Optional[str]:
         """Clicks in this 'w' recording and today, when it's time to print them:

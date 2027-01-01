@@ -51,9 +51,7 @@ class Recording:
     `cursor` the mouse cursor's path (clicks.py), or None;
     `keys` the times of key presses, not which keys (clicks.py), or None if not logged;
     `corner_markers` the layout of the on-screen markers in a 'w' recording, or None;
-    `labels` the per-eye-frame gaze labels (extras/label_recording.py), or None.
-    If the screen was recorded (screen_recorder.py), `frames["screen"]` has a row per
-    change, not at a fixed rate: use screen_at, not nearest."""
+    `labels` the per-eye-frame gaze labels (extras/label_recording.py), or None."""
 
     def __init__(self, session_dir: str):
         with open(os.path.join(session_dir, "metadata.json")) as f:
@@ -86,13 +84,6 @@ class Recording:
             df = df[df["offset"] + df["size"] <= os.path.getsize(path)]
             self.frames[name] = df.dropna().reset_index(drop=True)
             self._data[name] = path
-        path = os.path.join(session_dir, "screen.mjpeg")
-        if os.path.exists(path):
-            df = pd.read_csv(os.path.join(session_dir, "screen_frames.csv"))
-            df = df.dropna(subset=["grab_ms"])      # cut off; prev_ts may be empty
-            df = df[df["offset"] + df["size"] <= os.path.getsize(path)]
-            self.frames["screen"] = df.reset_index(drop=True)
-            self._data["screen"] = path
 
     def read(self, stream: str, i: int, gray: bool = False) -> Optional[np.ndarray]:
         """Frame i as the App saw it (flipped if the App flips), or None if
@@ -103,17 +94,10 @@ class Recording:
             data = f.read(int(row["size"]))
         img = cv2.imdecode(np.frombuffer(data, np.uint8),
                            cv2.IMREAD_GRAYSCALE if gray else cv2.IMREAD_COLOR)
-        if img is not None and self.metadata["flip_vertical"].get(stream):
+        if img is not None and self.metadata["flip_vertical"][stream]:
             img = cv2.flip(img, 0)
         return img
 
     def nearest(self, stream: str, ts: float) -> int:
         """Index of the frame whose timestamp is closest to ts."""
         return int((self.frames[stream]["ts"] - ts).abs().values.argmin())
-
-    def screen_at(self, ts: float) -> Optional[int]:
-        """Index of the last screen picture taken at or before ts, or None before
-        the first. The screen may already have changed if ts is after the next
-        picture's prev_ts."""
-        i = int(np.searchsorted(self.frames["screen"]["ts"].to_numpy(), ts, "right"))
-        return i - 1 if i else None

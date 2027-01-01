@@ -500,7 +500,7 @@ class App:
         cams = {"eye": self.eye_cam}
         if self.scene_cam is not None:
             cams["scene"] = self.scene_cam
-        recorder = StreamRecorder(cams, self._camera_info, screen=phase == "recording")
+        recorder = StreamRecorder(cams, self._camera_info)
         try:
             print(f"[record] recording to {recorder.start(phase)} ('w' stops)")
         except OSError as e:
@@ -721,14 +721,6 @@ class App:
                   f"{s['bytes'] / 1e6:.0f} MB, {s['missing_frames']} missing, "
                   f"{s['overflowed_frames']} lost to a slow disk"
                   + (f". STOPPED EARLY: {s['error']}" if s["error"] else ""))
-        screen = recorder.screen_summary
-        if screen is not None and screen.get("checks"):
-            print(f"[record] screen: {screen['frames']} pictures, "
-                  f"{screen['bytes'] / 1e6:.0f} MB, {screen['cpu_percent']:.0f}% of a CPU "
-                  f"core, longest gap between checks {1e3 * screen['longest_gap_s']:.0f} ms"
-                  + (f". STOPPED EARLY: {screen['error']}" if screen["error"] else ""))
-        elif screen is not None:
-            print(f"[record] screen NOT recorded: {screen['error']}")
         if recorder.click_count is not None:
             today = (f", {recorder.earlier_clicks + recorder.click_count} today"
                      if recorder.phase == "recording" else "")

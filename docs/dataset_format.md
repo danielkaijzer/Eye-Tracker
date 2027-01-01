@@ -19,7 +19,6 @@ data/recordings/             # full-rate recordings (key 'w'); may be a symlink
     metadata.json
     eye.mjpeg, scene.mjpeg   # original camera JPEGs, back to back
     eye_frames.csv, scene_frames.csv   # one row per frame
-    screen.mjpeg, screen_frames.csv    # the screen, one row per change ('w', Linux)
 scripts/eyetracker/
   scene_intrinsics.json      # scene-cam intrinsics (K, dist)
   eye_intrinsics.json        # eye-cam intrinsics, in the app's cropped 640x480 frames
@@ -100,21 +99,6 @@ was still.
 pressed, in any window (same clock as `clicks.csv`). Which key is never saved. Use it to
 tell typing from reading. A file with only the header means nothing was typed; no file
 means it wasn't logged. `metadata.json` `keys` has the press count.
-
-`screen.mjpeg` and `screen_frames.csv` (`w` recordings, Linux/X11, after 2027-01-01) are the
-whole screen at full resolution, same pixels as `clicks.csv`. It's checked 10 times a second
-(`config.SCREEN_FPS`) and saved only when something changed, as a JPEG. `frame, offset, size`
-work as for the cameras. `ts` (same clock as the frames) is when the picture was taken, `grab_ms`
-how long that took, so `ts` is off by at most half of it. `prev_ts` is the check before, when the
-screen still showed the previous picture: the change came between `prev_ts` and `ts`. Empty for
-the first picture, which comes about a second after the cameras start. Read with
-`Recording.screen_at(ts)` and `read("screen", i)`.
-- The mouse cursor isn't in the pictures (X draws it separately): use `cursor.csv`.
-- The corner markers and the "out of view" message are, and so are the App's windows if visible.
-- `metadata.json` `screen` has the number of checks, the time of the last one (the last picture
-  held until then), `longest_gap_s` between checks and `error`; null if it wasn't recorded.
-
-`flash.csv` (only if `extras/check_screen_sync.py` ran): `ts, on`, when its square flipped.
 
 `markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
 markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
