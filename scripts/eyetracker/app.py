@@ -38,6 +38,7 @@ from scripts.eyetracker.config import (
     TARGET_FIRST_HOLD_S,
     TARGET_SCENE_EXPOSURE_MAX,
 )
+from scripts.eyetracker.extra_recorders import load_extra_recorders
 from scripts.eyetracker.recording import StreamRecorder
 from scripts.eyetracker.corner_markers import NONE_FOUND, corners_out_of_view
 from scripts.eyetracker.scene.aruco_dict import detect_markers
@@ -121,6 +122,7 @@ class App:
         self.last_scene_ts: Optional[float] = None
         self._last_gate_log_ts: float = 0.0
         self.recorder: Optional[StreamRecorder] = None    # set while recording
+        self._extra_recorders = load_extra_recorders()
         # Moving-target process, while one runs, and how many of its scene
         # frames had enough markers / a pupil (needed to label them).
         self._target_proc: Optional[subprocess.Popen] = None
@@ -500,7 +502,7 @@ class App:
         cams = {"eye": self.eye_cam}
         if self.scene_cam is not None:
             cams["scene"] = self.scene_cam
-        recorder = StreamRecorder(cams, self._camera_info)
+        recorder = StreamRecorder(cams, self._camera_info, extras=self._extra_recorders)
         try:
             print(f"[record] recording to {recorder.start(phase)} ('w' stops)")
         except OSError as e:

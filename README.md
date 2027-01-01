@@ -92,6 +92,7 @@ scripts/eyetracker/         # Main Python package — `python -m scripts.eyetrac
     gaze_dataset.py         # Training data for the gaze CNN
     corner_markers.py       # Click-through screen markers during recordings (X11)
     clicks.py               # Mouse-click and key-time log for recordings (X11)
+    extra_recorders.py      # Lets a folder in the repo root add its own recorder (recorder_plugin.py)
     moving_target.py        # Dot to follow during a recording (own process, ~100 Hz)
     dataset.py              # Read calibration sessions and full-rate recordings
     display/                # Tk calibration overlay, cv2 windows, camera picker

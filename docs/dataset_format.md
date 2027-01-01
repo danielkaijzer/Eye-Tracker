@@ -100,6 +100,9 @@ pressed, in any window (same clock as `clicks.csv`). Which key is never saved. U
 tell typing from reading. A file with only the header means nothing was typed; no file
 means it wasn't logged. `metadata.json` `keys` has the press count.
 
+`metadata.json` `extras` (after 2027-01-01) has a summary per extra recorder that ran, by name
+(`extra_recorders.py`). Their own files aren't described here.
+
 `markers.json` (`w` recordings, Linux/X11): layout of the four click-through corner
 markers, `marker_centers` in screen px by ArUco id. Ids 4-7, so they can't be mixed up
 with the calibration's 0-3. They're hidden while a calibration runs. Use them to map

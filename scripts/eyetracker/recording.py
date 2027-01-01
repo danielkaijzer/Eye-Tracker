@@ -16,7 +16,7 @@ import queue
 import shutil
 import threading
 import time
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from scripts.eyetracker.calibration.paths import recordings_root
 from scripts.eyetracker.calibration.persistence import scene_intrinsics_snapshot
@@ -117,16 +117,19 @@ class StreamWriter:
 class StreamRecorder:
     """Records the given cameras ({"eye": cam, "scene": cam}) to a session dir.
     `camera_info` returns their capture settings; it's saved at start and stop,
-    since the scene exposure can change in between."""
+    since the scene exposure can change in between. `extras`: plugins that record
+    something else alongside (extra_recorders.py)."""
 
     def __init__(self, cameras: Dict[str, object], camera_info: Callable[[], dict],
-                 root: Optional[str] = None):
+                 root: Optional[str] = None, extras: Sequence = ()):
         self._cameras = cameras
         self._camera_info = camera_info
         self._root = root
         self._writers: Dict[str, StreamWriter] = {}
         self._meta: dict = {}
         self._clicks: Optional[ClickLogger] = None
+        self._plugins = extras
+        self._extras: Dict[str, object] = {}        # running, by name
         self.click_count: Optional[int] = None  # set by stop(); None = not logged
         self.earlier_clicks = 0     # in the day's earlier 'w' recordings
         self._reported = 0
@@ -181,6 +184,7 @@ class StreamRecorder:
             "streams": None,
             "clicks": None,
             "keys": None,
+            "extras": {},
         }
         self._save_meta()
         self._writers = {n: StreamWriter(self.session_dir, n,
@@ -189,6 +193,7 @@ class StreamRecorder:
         for n, cam in self._cameras.items():
             cam.set_frame_sink(self._writers[n].put)
         self._clicks = start_click_log(self.session_dir)
+        self._start_extras()
         self._reported = 0
         self._report_due = time.monotonic() + _CLICK_REPORT_S
         return self.session_dir
@@ -207,6 +212,7 @@ class StreamRecorder:
                                     "screen_size": self._clicks.screen_size}
             self._meta["keys"] = {"presses": self._clicks.key_presses}
             self._clicks = None
+        self._stop_extras()
         self._meta.update(cameras_at_stop=self._camera_info(), streams=streams)
         try:
             self._save_meta()
@@ -221,7 +227,30 @@ class StreamRecorder:
         lost = sum(x.missing + x.overflowed for x in w)
         return (f"REC {int(t) // 60}:{int(t) % 60:02d}  "
                 f"{sum(x.bytes for x in w) / 1e9:.2f} GB"
-                + (f"  LOST {lost}" if lost else ""))
+                + (f"  LOST {lost}" if lost else "")
+                + "".join(f"  {s}" for s in (x.status() for x in self._extras.values()) if s))
+
+    # An extra recorder that fails must not cost the cameras' recording.
+    def _start_extras(self) -> None:
+        for plugin in self._plugins:
+            try:
+                extra = plugin.start(self.session_dir, self.phase)
+            except Exception as e:
+                print(f"[record] {plugin.NAME} NOT recorded: {e}")
+                continue
+            if extra is not None:
+                self._extras[plugin.NAME] = extra
+
+    def _stop_extras(self) -> None:
+        for name, extra in self._extras.items():
+            try:
+                summary = extra.stop()
+            except Exception as e:
+                summary = {"message": f"could not stop cleanly: {e}"}
+            self._meta["extras"][name] = summary
+            if summary.get("message"):
+                print(f"[record] {name}: {summary['message']}")
+        self._extras = {}
 
     def click_report(self) -> Optional[str]:
         """Clicks in this 'w' recording and today, when it's time to print them:
