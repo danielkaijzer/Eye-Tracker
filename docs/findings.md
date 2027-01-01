@@ -490,6 +490,12 @@ useful part. Entries marked *unverified* haven't been confirmed on the rig.
 
 ## Timing and sync
 
+- 2027-01-01 · **Decision:** the screen is recorded by checking it 10 times a second and saving a
+  JPEG only when it changed, not as video: every picture keeps its own host-clock time, a still
+  screen costs almost nothing, and it needs no video encoder. Not tried on the Jetson yet. On a
+  virtual 1920x1080 X server on a cloud PC: 4-7% of a core, 1.6 ms to read the screen, ~0.6 MB for a page full
+  of text, 8 GB/h with nearly half the time spent scrolling (so up to ~20 GB/h). Flips of a test square came out
+  within -1 to 10 ms of when they were drawn. → `screen_recorder.py`, `extras/check_screen_sync.py`
 - **Superseded 2026-12-25** (offset depends on eye exposure and scene row; see
   Cameras) · Eye−scene timestamp offset (flash test): 4.8 ms, ±0.3 ms run to run,
   ~±2 ms systematic.

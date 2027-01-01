@@ -161,6 +161,13 @@ CALIB_QUICK_MARGIN = 220
 CALIB_QUICK_DEGREE = 2
 
 
+# ---- Screen recording ('w', Linux) -------------------------------------------
+# Pictures per second, saved only when something changed (screen_recorder.py).
+# 0 turns it off. More means finer timing of changes, but more CPU and disk.
+SCREEN_FPS = 10
+SCREEN_JPEG_QUALITY = 90
+
+
 # ---- Moving target ('f') -----------------------------------------------------
 # A dot to follow during a full-rate recording (moving_target.py): glides
 # between random points with a short rest at each. No jumps: the eye needs ~0.5 s

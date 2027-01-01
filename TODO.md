@@ -72,6 +72,9 @@ Goal: eye image in, gaze point out, replacing the polynomial. Data so far:
 
 ## Timestamping + sync
 
+- [ ] Screen recording: run `python -m scripts.extras.check_screen_sync` on the Jetson during a `w`
+      recording (sync, lost eye frames, CPU, GB/h), and put the numbers in `docs/timestamping.md`.
+      If the cameras lose frames, lower `SCREEN_FPS`.
 - [ ] Flash test at 120 fps and 10 ms scene exposure, at ~1, 3-4 and 8 ms eye exposure. The eye - scene offset
       was measured at 100 fps and at 1 and 8 ms only; the App settles anywhere from
       0.9 to 3.7 ms, and the new mode may shift the offset (`docs/timestamping.md`).

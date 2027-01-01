@@ -121,6 +121,20 @@ or if you change cameras. A PTS taken after readout should move by half of any
 exposure change relative to mid-exposure: 3.5 ms from 1 to 8 ms. We measured
 ~4.3 ms, so that model is roughly right but doesn't explain all of it.
 
+## Screen pictures
+
+`w` recordings also save the screen (`screen_recorder.py`, format in `dataset_format.md`). Each
+picture's `ts` is on the same host monotonic clock, halfway between asking the X server for the
+screen and getting it, so it's off by at most half of `grab_ms`. Two things to keep in mind:
+
+- It's when the picture was in the X server. The monitor shows it later: by scanout (up to 10 ms
+  at 100 Hz, later further down the screen) plus the panel's response.
+- The screen is checked every 100 ms, so a change is known to lie between `prev_ts` and `ts`,
+  not exactly at `ts`.
+
+To measure both on the rig: press `w`, then run `python -m scripts.extras.check_screen_sync` in
+another terminal. It also reports lost camera frames. Not run on the rig yet.
+
 ## Eye exposure is locked per session
 
 The camera's own auto exposure keeps changing exposure mid-recording and never
